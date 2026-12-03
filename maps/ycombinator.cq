@@ -1,0 +1,185 @@
+# Map of https://news.ycombinator.com/
+# Generated 2026-12-02T20:15:02.127Z by `cq map`. Regenerate when the page changes.
+
+query ycombinator.open():
+  goto "https://news.ycombinator.com/"
+
+query ycombinator.go.hacker_news():
+  goto "https://news.ycombinator.com/news"
+
+query ycombinator.go.new():
+  goto "https://news.ycombinator.com/newest"
+
+query ycombinator.go.past():
+  goto "https://news.ycombinator.com/front"
+
+query ycombinator.go.comments():
+  goto "https://news.ycombinator.com/newcomments"
+
+query ycombinator.go.ask():
+  goto "https://news.ycombinator.com/ask"
+
+query ycombinator.go.show():
+  goto "https://news.ycombinator.com/show"
+
+query ycombinator.go.jobs():
+  goto "https://news.ycombinator.com/jobs"
+
+query ycombinator.go.submit():
+  goto "https://news.ycombinator.com/submit"
+
+query ycombinator.go.login():
+  goto "https://news.ycombinator.com/login?goto=news"
+
+query ycombinator.go.nsa_advises_immediate_transition_to_post():
+  goto "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/"
+
+query ycombinator.go.nsa_gov():
+  goto "https://news.ycombinator.com/from?site=nsa.gov"
+
+query ycombinator.go.intunderflow():
+  goto "https://news.ycombinator.com/user?id=intunderflow"
+
+query ycombinator.go.4_hours_ago():
+  goto "https://news.ycombinator.com/item?id=50730738"
+
+query ycombinator.go.the_end_of_freelance_web_development():
+  goto "https://marcarea.com/weblog/2026/11/04/ai-and-me"
+
+query ycombinator.go.marcarea_com():
+  goto "https://news.ycombinator.com/from?site=marcarea.com"
+
+query ycombinator.go.vishnugupta():
+  goto "https://news.ycombinator.com/user?id=vishnugupta"
+
+query ycombinator.go.2_hours_ago():
+  goto "https://news.ycombinator.com/item?id=50732864"
+
+query ycombinator.go.amber_eye_a_slay_the_spire_engine_approa():
+  goto "https://8e9f.github.io/amber_eye/"
+
+query ycombinator.go.8e9f_github_io():
+  goto "https://news.ycombinator.com/from?site=8e9f.github.io"
+
+query ycombinator.go.gcmeplz():
+  goto "https://news.ycombinator.com/user?id=gcmeplz"
+
+query ycombinator.go.1_hour_ago():
+  goto "https://news.ycombinator.com/item?id=50733552"
+
+query ycombinator.go.zig_gets_improved_float_parser_formatter():
+  goto "https://codeberg.org/ziglang/zig/pulls/37793"
+
+query ycombinator.go.codeberg_org_ziglang():
+  goto "https://news.ycombinator.com/from?site=codeberg.org/ziglang"
+
+query ycombinator.go.retro_dev():
+  goto "https://news.ycombinator.com/user?id=Retro_Dev"
+
+query ycombinator.go.1_hour_ago_2():
+  goto "https://news.ycombinator.com/item?id=50733624"
+
+query ycombinator.go.apple_honors_warren_buffett_on_their_hom():
+  goto "https://www.apple.com/?date=20261202"
+
+query ycombinator.go.apple_com():
+  goto "https://news.ycombinator.com/from?site=apple.com"
+
+query ycombinator.go.joshfraser():
+  goto "https://news.ycombinator.com/user?id=joshfraser"
+
+query ycombinator.go.2_hours_ago_2():
+  goto "https://news.ycombinator.com/item?id=50732263"
+
+query ycombinator.go.subminute_ci():
+  goto "https://engineering.moab.com/posts/subminute-ci/"
+
+query ycombinator.go.moab_com():
+  goto "https://news.ycombinator.com/from?site=moab.com"
+
+query ycombinator.go.tamentis():
+  goto "https://news.ycombinator.com/user?id=tamentis"
+
+query ycombinator.go.2_hours_ago_3():
+  goto "https://news.ycombinator.com/item?id=50732761"
+
+query ycombinator.go.truss_a_programming_language_optimized_f():
+  goto "https://github.com/finiteloop/truss"
+
+query ycombinator.go.github_com_finiteloop():
+  goto "https://news.ycombinator.com/from?site=github.com/finiteloop"
+
+query ycombinator.go.sram1337():
+  goto "https://news.ycombinator.com/user?id=sram1337"
+
+query ycombinator.go.1_hour_ago_3():
+  goto "https://news.ycombinator.com/item?id=50733838"
+
+query ycombinator.go.ask_hn_who_is_hiring_december_2026():
+  goto "https://news.ycombinator.com/item?id=50716606"
+
+query ycombinator.go.whoishiring():
+  goto "https://news.ycombinator.com/user?id=whoishiring"
+
+query ycombinator.go.nvidia_partners_with_spacex_to_launch_da():
+  goto "https://www.nextplatform.com/compute/2026/12/02/nvidia-partners-with-spacex-to-launch-datacenters-into-space/5313880"
+
+query ycombinator.go.nextplatform_com():
+  goto "https://news.ycombinator.com/from?site=nextplatform.com"
+
+query ycombinator.go.jonbaer():
+  goto "https://news.ycombinator.com/user?id=jonbaer"
+
+query ycombinator.go.4_hours_ago_2():
+  goto "https://news.ycombinator.com/item?id=50730556"
+
+query ycombinator.go.ai_adoption_is_an_org_design_problem():
+  goto "https://cottageindustry.ai/p/ai-adoption-is-an-org-design-problem"
+
+query ycombinator.go.cottageindustry_ai():
+  goto "https://news.ycombinator.com/from?site=cottageindustry.ai"
+
+query ycombinator.go.kevinmannix():
+  goto "https://news.ycombinator.com/user?id=kevinmannix"
+
+query ycombinator.go.1_hour_ago_4():
+  goto "https://news.ycombinator.com/item?id=50733215"
+
+query ycombinator.go.cellgemma_model_built_to_help_accelerate():
+  goto "https://deepmind.google/models/gemma/cellgemma/"
+
+query ycombinator.go.deepmind_google():
+  goto "https://news.ycombinator.com/from?site=deepmind.google"
+
+query ycombinator.go.estebandalelr():
+  goto "https://news.ycombinator.com/user?id=estebandalelr"
+
+query ycombinator.go.11_hours_ago():
+  goto "https://news.ycombinator.com/item?id=50726701"
+
+query ycombinator.go.what_to_make_of_the_nsa_advisory():
+  goto "https://words.filippo.io/nsa-advisory/"
+
+query ycombinator.go.filippo_io():
+  goto "https://news.ycombinator.com/from?site=filippo.io"
+
+query ycombinator.go.jvdheyden():
+  goto "https://news.ycombinator.com/user?id=jvdheyden"
+
+query ycombinator.go.48_minutes_ago():
+  goto "https://news.ycombinator.com/item?id=50734452"
+
+query ycombinator.go.getting_to_go_the_journey_of_go_s_garbag():
+  goto "https://go.dev/blog/ismmkeynote"
+
+query ycombinator.go.go_dev():
+  goto "https://news.ycombinator.com/from?site=go.dev"
+
+query ycombinator.go.valyala():
+  goto "https://news.ycombinator.com/user?id=valyala"
+
+query ycombinator.go.1_hour_ago_5():
+  goto "https://news.ycombinator.com/item?id=50701715"
+
+query ycombinator.go.finding_faster_quantum_algorithms_with_a():
+  goto "https://deepmind.google/blog/finding-faster-quantum-algorithms-with-agents-and-formal-verification/"

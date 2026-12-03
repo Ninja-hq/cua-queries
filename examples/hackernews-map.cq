@@ -1,0 +1,7 @@
+# The same walk using the generated map: links become direct navigation.
+#   node src/cli.ts run examples/hackernews-map.cq
+
+use ycombinator.go.new
+expect url ~ "/newest"
+use ycombinator.go.past
+expect url ~ "/front"

@@ -1,0 +1,11 @@
+# Search Wikipedia and read the section headings of the article it lands on.
+#   node src/cli.ts run examples/wikipedia.cq
+
+use wiki.search term="Hedgehog"
+expect title ~ "Hedgehog - Wikipedia"
+read heading -> headings
+
+query wiki.search(term):
+  goto "https://en.wikipedia.org/wiki/Main_Page"
+  fill searchbox "Search Wikipedia" with "{term}"
+  press Enter

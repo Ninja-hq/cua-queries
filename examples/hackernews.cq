@@ -1,0 +1,8 @@
+# Walk Hacker News by clicking: front page -> new -> past.
+#   node src/cli.ts run examples/hackernews.cq
+
+goto "https://news.ycombinator.com/"
+click link "new"
+expect url ~ "/newest"
+click link "past"
+expect url ~ "/front"
