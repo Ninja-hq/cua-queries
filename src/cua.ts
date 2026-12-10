@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Step } from "./lang.ts";
 import type { RunResult } from "./runtime.ts";
+import { buildMap, type PageFacts, type ReadPage } from "./mapgen.ts";
 import { isSignInPage } from "./signin.ts";
 
 const SCRIPT = readFileSync(new URL("./cua-script.js", import.meta.url), "utf8");
@@ -177,17 +178,46 @@ function cqRole(e: PageElement): string | null {
   }
 }
 
-/** `cq map` through Cua Driver: open the page, wait for it to settle, describe what is on it. */
-export async function mapPage(url: string, site: string, options: CuaOptions = {}): Promise<string> {
-  const { buildMap } = await import("./mapgen.ts");
-  const goto: Step = { verb: "goto", url, line: 1, src: `goto "${url}"` };
-  const result = await runPlan([goto], { ...options, snapshot: true });
-  if (result.error) throw new CuaError(`cannot open ${url}: ${result.error.reason}`);
+const facts = (url: string, result: CuaResult): PageFacts => {
   const page = result.page ?? [];
-  const links = page.filter((e) => e.role === "AXLink" && e.url).map((e): [string, string] => [e.name, e.url]);
-  const controls = page.flatMap((e) => {
-    const role = cqRole(e);
-    return role ? [{ role, name: e.name.trim() }] : [];
-  });
-  return buildMap(url, withScheme(result.url), site, links, controls);
+  return {
+    url,
+    landed: withScheme(result.url),
+    links: page.filter((e) => e.role === "AXLink" && e.url).map((e): [string, string] => [e.name, e.url]),
+    controls: page.flatMap((e) => {
+      const role = cqRole(e);
+      return role ? [{ role, name: e.name.trim() }] : [];
+    }),
+  };
+};
+const gotoStep = (url: string): Step => ({ verb: "goto", url, line: 1, src: `goto "${url}"` });
+
+/** `cq map --page` through Cua Driver: open the page, wait for it to settle, describe what is on it. */
+export async function mapPage(url: string, site: string, options: CuaOptions = {}): Promise<string> {
+  const result = await runPlan([gotoStep(url)], { ...options, snapshot: true });
+  if (result.error) throw new CuaError(`cannot open ${url}: ${result.error.reason}`);
+  const f = facts(url, result);
+  return buildMap(url, f.landed, site, f.links, f.controls);
+}
+
+/**
+ * A page reader for `crawl` that works in one tab of the person's own browser: the first
+ * page opens the tab (and waits for sign-in if needed), later pages reuse it. Call `close`
+ * when done.
+ */
+export function cuaReader(options: CuaOptions = {}): { read: ReadPage; close: () => Promise<void> } {
+  let tab: Pick<CuaOptions, "window" | "openedTab"> | null = null;
+  return {
+    async read(url) {
+      const result = tab
+        ? await runOnce([gotoStep(url)], { ...options, ...tab, snapshot: true, close: false })
+        : await runPlan([gotoStep(url)], { ...options, snapshot: true, keep: true });
+      if (!tab && result.window) tab = { window: result.window, openedTab: result.openedTab };
+      if (result.error) throw new CuaError(`cannot open ${url}: ${result.error.reason}`);
+      return facts(url, result);
+    },
+    async close() {
+      if (tab) await runOnce([], { ...options, ...tab, close: true }).catch(() => {});
+    },
+  };
 }

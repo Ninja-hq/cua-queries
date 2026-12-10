@@ -7,7 +7,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { Browser, findBrowser, type Page } from "../src/cdp.ts";
 import { expand, parse } from "../src/lang.ts";
-import { generateMap } from "../src/mapgen.ts";
+import { cdpReader, crawl, generateMap, pageTemplate } from "../src/mapgen.ts";
 import { Runtime } from "../src/runtime.ts";
 import { isSignInPage } from "../src/signin.ts";
 
@@ -134,4 +134,34 @@ test("a plan that lands on a sign-in page reports the miss there", opts, async (
   const result = await run('goto "BASE/private.html"\nclick button "New contract"', 500);
   assert.match(result.error!.url, /login\.html/);
   assert.deepEqual(result.error!.candidates, ["Sign in"]);
+});
+
+test("pages that differ only by an id are one page", () => {
+  assert.equal(pageTemplate("https://app.test/users/42/edit"), "/users/:id/edit");
+  assert.equal(pageTemplate("https://app.test/users/97/edit"), "/users/:id/edit");
+  assert.equal(pageTemplate("https://app.test/runs/3f2a9c1e-7b1d-4e55-9a10-0c2d4e6f8a11"), "/runs/:id");
+  assert.equal(pageTemplate("https://app.test/settings/keys"), "/settings/keys");
+  assert.equal(pageTemplate("https://app.test/"), "/");
+});
+
+test("a whole-app map has a file per page and its queries run", opts, async () => {
+  let page: Page | undefined;
+  try {
+    page = await browser.newPage();
+    const files = await crawl(cdpReader(page), `${base}/index.html`, "shop");
+    assert.deepEqual([...files.keys()].sort(), ["_site.cq", "about.cq", "index.cq"]);
+    assert.match(files.get("_site.cq")!, /query shop\.go\.about\(\):/);
+    assert.match(files.get("index.cq")!, /query shop\.index\.fill\.search_products\(text\):/);
+    assert.doesNotMatch(files.get("about.cq")!, /search_products/, "a page file holds only what that page has");
+
+    const library = new Map([...files.values()].flatMap((text) => [...parse(text).queries]));
+    const steps = expand(parse('use shop.go.index\nuse shop.index.fill.search_products text="blue"\nuse shop.index.click.search\nread listitem -> items\n'), library);
+    const runtime = new Runtime(page, { timeoutMs: 2000 });
+    await runtime.start();
+    const result = await runtime.run(steps);
+    assert.equal(result.ok, true, JSON.stringify(result.error));
+    assert.deepEqual(result.vars.items, ["Blue mug"]);
+  } finally {
+    await page?.close();
+  }
 });

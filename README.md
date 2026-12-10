@@ -16,7 +16,7 @@ A computer-use agent pays for a model call on every click. Most of that thinking
 
 cq caches it.
 
-- **Map** a site once. Every link, button and field on a page becomes a named query.
+- **Map** an app once. cq follows its links and saves every page: each link, button and field becomes a named query.
 - **Plan** a task in a few lines, written once instead of decided click by click.
 - **Run** it in the browser you already have open, signed in as you, with no model in the loop.
 
@@ -49,9 +49,9 @@ Not a fit: tasks on a site you will visit once, and anything a command-line tool
 
 ## Benchmark
 
-The same task done by Claude Code two ways, in a real signed-in browser:
+The same task done by Claude Code two ways, in a real signed-in browser. Both use Cua Driver to control the browser; the only difference is cq on top.
 
-| Task | Step by step (Cua Driver tools) | With cq |
+| Task | Cua Driver alone (one step at a time) | Cua Driver + cq (whole plan at once) |
 | --- | --- | --- |
 | **GitHub**: 5 latest open PRs | 32 s · 11 turns · $0.98 | **16 s · 4 turns · $0.38** |
 | **YouTube**: search, first 3 results | 33 s · 11 turns · $0.74 | **17 s · 4 turns · $0.37** |
@@ -127,15 +127,34 @@ cua-driver call get_window_state '{"pid":1086,"window_id":157,"include_accessibi
 cq run -e 'goto "https://github.com/trycua/cua/pulls"' -e 'read link -> links'
 ```
 
+Map a whole app, then see its pages and what is on one:
+
 ```bash
-cq map https://github.com/ --name github -o maps/github.cq
+cq map http://localhost:3000 --name myapp
 ```
 
 ```bash
-cq queries github
+cq queries myapp
+```
+
+```bash
+cq queries myapp.settings
 ```
 
 Add `--fresh` to run in a separate, hidden browser that needs no Cua Driver.
+
+## How a map is stored
+
+One folder per app, one file per page:
+
+```
+maps/myapp/
+  _site.cq       myapp.open, myapp.go.<page> for every page, and what every page shares (header, sidebar)
+  home.cq        myapp.home.click.*, myapp.home.fill.*
+  settings.cq    myapp.settings.click.*, myapp.settings.fill.*
+```
+
+A page's file holds only what that page has, so an agent reads one small file, and re-mapping after a UI change touches only what changed. Pages that differ only by an id (`/users/42`, `/users/97`) are mapped once.
 
 ## The language
 
@@ -156,14 +175,13 @@ Roles: `link`, `button`, `textbox`, `searchbox`, `checkbox`, `tab`, `heading`, `
 
 | | State |
 | --- | --- |
-| **Maps**: read a page into named queries | Built, one page at a time |
+| **Maps**: follow an app's links and save every page as named queries | Built (links only; screens behind a click are not found) |
 | **Plans**: run with no model call per step | Built |
 | **Miss report**: the failed line and what was on the page instead | Built |
 | **Your own browser**: nothing to switch on | Built |
 | **Sign-in**: waits for you, never types a password | Built |
 | **Write-back**: save a task the agent solved the slow way | Not built |
 | **Invalidation**: notice a site changed and refresh its map | Not built ([design](TODO.md)) |
-| **Whole-site maps** | Not built |
 
 ## Staying safe
 

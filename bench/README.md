@@ -3,8 +3,10 @@
 The same browser task, done by headless Claude Code (`claude -p`) two ways, in
 a real signed-in Brave on macOS:
 
-- **Step by step**: Claude Code operating the browser with Cua Driver's tools.
-- **With cq**: Claude Code using the cq skill, which runs the whole task as one plan.
+- **Cua Driver alone**: Claude Code calls Cua Driver's tools itself, deciding one step at a time.
+- **Cua Driver + cq**: Claude Code writes the whole task as one cq plan, and cq runs it through the same Cua Driver.
+
+Both control the browser the same way. The only difference is the cq layer on top.
 
 ## Results
 
@@ -12,12 +14,12 @@ Run on 2026-12-11, one trial per cell.
 
 | Task | | Time | Model turns | Input tokens | Cost |
 | --- | --- | --- | --- | --- | --- |
-| **GitHub**: 5 latest open PRs in a repo | Step by step | 32.4 s | 11 | 911k | $0.98 |
-| | With cq | **16.0 s** | **4** | **182k** | **$0.38** |
-| **YouTube**: search, first 3 results | Step by step | 32.8 s | 11 | 841k | $0.74 |
-| | With cq | **16.9 s** | **4** | **182k** | **$0.37** |
-| **GitHub, two pages**: 3 issues, then latest release | Step by step | 41.8 s | 12 | 972k | $0.87 |
-| | With cq | **32.2 s** | **5** | **249k** | **$0.43** |
+| **GitHub**: 5 latest open PRs in a repo | Cua Driver alone | 32.4 s | 11 | 911k | $0.98 |
+| | Cua Driver + cq | **16.0 s** | **4** | **182k** | **$0.38** |
+| **YouTube**: search, first 3 results | Cua Driver alone | 32.8 s | 11 | 841k | $0.74 |
+| | Cua Driver + cq | **16.9 s** | **4** | **182k** | **$0.37** |
+| **GitHub, two pages**: 3 issues, then latest release | Cua Driver alone | 41.8 s | 12 | 972k | $0.87 |
+| | Cua Driver + cq | **32.2 s** | **5** | **249k** | **$0.43** |
 
 Both ways gave the same, correct answers on every task.
 
@@ -28,7 +30,7 @@ input tokens**, and cost about **half**.
 
 - **One trial per cell.** Timings vary by several seconds between runs. Treat
   the direction as solid and the exact figures as rough.
-- **The baseline is strong.** Cua Driver's tools already batch actions and read
+- **The baseline is strong.** Cua Driver alone already batches actions and reads
   pages as text, not screenshots. Against a screenshot-per-step agent the gap
   would be larger; we did not measure that.
 - **The skill wording matters as much as the engine.** An earlier version of

@@ -13,8 +13,10 @@ result. Do not click through the site step by step when a plan can do it.
 
 Two commands is the normal case. Do not look for cq's files or read its help.
 
-1. `cq queries` lists the sites that have saved queries; `cq queries <site>`
-   lists that site's queries. Skip this when you already know the address.
+1. `cq queries` lists the apps that have a saved map. `cq queries <app>` lists
+   its pages, and `cq queries <app>.<page>` lists what is on one page. Query
+   names read `app.go.<page>` (open a page), `app.<page>.click.<thing>` and
+   `app.<page>.fill.<thing>`. Skip this when you already know the address.
 2. Run the whole task in one command, one `-e` per step:
 
    ```
@@ -34,8 +36,11 @@ Make plans short:
   the first was used. If that was the wrong one, `goto` its address instead.
 - `read` returns everything of that kind on the page, navigation included.
   Pick what you need from the list.
-- No map for a site you will use again? `cq map <address> --name <site> -o <file>`
-  writes one; put it in the folder `cq queries` reads to make it permanent.
+- No map for an app you will use again, such as the user's own app on
+  localhost? Map it once: `cq map <address> --name <app>`. That follows the
+  app's links and saves every page, a file per page, where `cq queries` finds
+  it. It only navigates; it clicks nothing. Re-run it when the app's UI changed
+  and a saved query misses.
 
 ## Hand over to look, screenshot or upload
 
@@ -85,5 +90,4 @@ for its target (5 s; `--timeout <ms>` to change), so never add pauses.
   user to sign in in that tab. Never put a password or other secret in a plan.
 - Stop the plan before any step that pays, sends, posts or deletes, and ask
   the user first.
-- A map covers one page. For another screen, map that screen's address.
 - `--keep` leaves the tab open; `--slowmo 1000` slows it down to watch.

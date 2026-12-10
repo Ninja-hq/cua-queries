@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Benchmark: the same browser task done by Claude Code two ways.
 
-  driver  Claude Code operating the browser step by step with Cua Driver's tools
-  cq      Claude Code writing a cq plan and running it
+  driver  Cua Driver alone: Claude Code calls its tools, one step at a time
+  cq      Cua Driver + cq: Claude Code writes one plan, cq runs it through Cua Driver
 
 Usage: python3 bench/run.py [task ...]      (results are written to bench/results.json)
 Each run is one headless `claude -p` session. Runs are sequential: they share your browser.

@@ -104,30 +104,46 @@ query wiki.search(term):
 use wiki.search term="Hedgehog"
 ```
 
-A **map** is a file of queries for one site. cq writes one for you by reading
-a page:
+A **map** is a folder of queries for one app, a file per page. cq writes it
+for you by following the app's links:
 
 ```bash
-node src/cli.ts map https://news.ycombinator.com/ -o maps/hn.cq
+node src/cli.ts map https://news.ycombinator.com/ --name hn
 ```
 
-Every link on the page becomes a `hn.go.<name>` query, every button a
-`hn.click.<name>`, every field a `hn.fill.<name>`. To see them:
+It only navigates. It clicks nothing and submits nothing, and it skips links
+that look like sign-out, delete or download. `--max-pages 40` maps more pages
+than the default 25; `--page` maps just the one address.
+
+See what it found, one level at a time:
 
 ```bash
 node src/cli.ts queries hn
 ```
 
-Any plan can then use them, because cq loads every file in `maps/`:
+```bash
+node src/cli.ts queries hn.newest
+```
+
+Names follow one pattern:
+
+| Name | Does |
+| --- | --- |
+| `hn.go.<page>` | Opens that page |
+| `hn.<page>.click.<thing>` | Clicks a button on that page |
+| `hn.<page>.fill.<thing>` | Types into a field on that page |
+| `hn.click.<thing>` | Clicks something every page has (header, sidebar) |
+
+Any plan can use them, because cq loads everything in `maps/`:
 
 ```
-use hn.go.new
+use hn.go.newest
 expect url ~ "/newest"
 ```
 
-A map covers the one page you pointed at. For an app with several screens, map
-each screen's address into its own file. Running a map file on its own does
-nothing; it is a library for plans.
+Running a map file on its own does nothing; it is a library for plans. Screens
+you can only reach by clicking a button (not a link) are not found; open one
+and map it with `--page`.
 
 ## Sites you sign in to
 
@@ -191,6 +207,6 @@ needs no Cua Driver), add `--fresh`.
 
 - Understand plain English. Something has to write the steps.
 - Fix a plan by itself when a site changes.
-- Map a whole site in one go.
+- Find screens that are only reachable by clicking a button.
 - Drive apps other than a browser.
 - Work in your own browser on Windows or Linux. `--fresh` should work on Linux; neither is tested.

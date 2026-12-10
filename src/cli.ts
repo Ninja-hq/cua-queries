@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Browser } from "./cdp.ts";
 import { expand, parse, ParseError, type Query, type Step } from "./lang.ts";
-import { findDriver, mapPage, runPlan, waitForSignIn } from "./cua.ts";
-import { generateMap, siteName } from "./mapgen.ts";
+import { cuaReader, findDriver, mapPage, runPlan, waitForSignIn } from "./cua.ts";
+import { cdpReader, crawl, generateMap, siteName } from "./mapgen.ts";
 import { Runtime } from "./runtime.ts";
 import { isSignInPage } from "./signin.ts";
 
@@ -14,8 +14,9 @@ const USAGE = `cq - run browser plans without a model in the loop
   cq run <plan.cq | ->    run a plan (use - to read it from stdin)
   cq run -e '<step>' ...  run steps given on the command line, one -e per step
   cq check <plan.cq | ->  parse and expand a plan, print the steps, run nothing
-  cq map <url>            read a page and emit a map of named queries
-  cq queries [site]       list the saved sites, or one site's queries
+  cq map <url>            map a whole app: follow its links, one file per page, into maps/<site>/
+  cq map <url> --page     map just that one page (prints it; -o <file> to save)
+  cq queries [name]       list the saved sites, a site's pages, or a page's queries
 
 By default cq works in the browser you already have open, in a new tab, with
 everything you are signed in to. It goes through Cua Driver and macOS
@@ -31,7 +32,8 @@ Options
   --slowmo <ms>     pause after each step, to watch a --headed run
   --json            print the full result as JSON           (run)
   --name <site>     prefix for generated query names        (map)
-  -o, --out <file>  write the map to a file                 (map)
+  --max-pages <n>   how many pages of the app to map        (map, default: 25)
+  -o, --out <path>  folder for an app map, or file with --page (map)
 `;
 
 const { values: opt, positionals } = parseArgs({
@@ -46,6 +48,8 @@ const { values: opt, positionals } = parseArgs({
     slowmo: { type: "string", default: "0" },
     json: { type: "boolean", default: false },
     name: { type: "string" },
+    page: { type: "boolean", default: false },
+    "max-pages": { type: "string", default: "25" },
     out: { type: "string", short: "o" },
     help: { type: "boolean", short: "h", default: false },
   },
@@ -54,7 +58,9 @@ const { values: opt, positionals } = parseArgs({
 function loadLibrary(dir: string): Map<string, Query> {
   const library = new Map<string, Query>();
   if (!existsSync(dir)) return library;
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".cq")).sort()) {
+  // A map is a .cq file, or a folder of them for an app with several pages.
+  const files = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith(".cq")).sort();
+  for (const file of files) {
     try {
       for (const [name, query] of parse(readFileSync(join(dir, file), "utf8")).queries) library.set(name, query);
     } catch (e) {
@@ -109,20 +115,27 @@ async function main(): Promise<number> {
   }
 
   if (command === "queries") {
-    const library = loadLibrary(opt.maps);
-    const sites = new Map<string, Query[]>();
-    for (const q of library.values()) {
-      const site = q.name.split(".")[0];
-      sites.set(site, [...(sites.get(site) ?? []), q]);
-    }
-    if (!target) {
-      for (const [site, queries] of sites) console.log(`${site}  (${queries.length} queries)`);
-      if (!sites.size) console.log("no maps yet: cq map <url> -o <file in the maps folder>");
-      else console.log("\ncq queries <site> lists one site's queries");
+    // Names are dotted: site.page.kind.thing. List one level at a time so the output stays short.
+    const names = [...loadLibrary(opt.maps).values()].map((q) => `${q.name}${q.params.length ? `(${q.params.join(", ")})` : ""}`);
+    const prefix = target ? `${target.replace(/\.$/, "")}.` : "";
+    const under = names.filter((n) => n.startsWith(prefix));
+    if (!under.length) {
+      console.log(target ? `nothing saved under "${target}". Try: cq queries` : "no maps yet. Make one: cq map <url>");
       return 0;
     }
-    for (const q of sites.get(target) ?? []) console.log(`${q.name}${q.params.length ? `(${q.params.join(", ")})` : ""}`);
-    if (!sites.has(target)) console.log(`no map for "${target}". Sites: ${[...sites.keys()].join(", ") || "none"}`);
+    const groups = new Map<string, string[]>();
+    for (const n of under) {
+      const rest = n.slice(prefix.length);
+      const head = rest.includes(".") ? rest.split(".")[0] : "";
+      groups.set(head, [...(groups.get(head) ?? []), n]);
+    }
+    for (const n of groups.get("") ?? []) console.log(n);
+    for (const [head, list] of groups) {
+      if (!head) continue;
+      if (under.length <= 40) for (const n of list) console.log(n);
+      else console.log(`${prefix}${head}.*  (${list.length})`);
+    }
+    if (under.length > 40) console.log(`\ncq queries ${prefix}<name> shows what is inside`);
     return 0;
   }
 
@@ -160,10 +173,41 @@ async function main(): Promise<number> {
     return result.ok ? 0 : 1;
   }
 
+  if (command === "map" && !opt.page) {
+    const site = opt.name ?? siteName(target!);
+    const dir = opt.out ?? join(opt.maps, site);
+    const options = { maxPages: Number(opt["max-pages"]), onPage: (p: { name: string; url: string; controls: number }) => console.error(`  ${p.name.padEnd(28)} ${p.url}`) };
+    console.error(`mapping ${site} (up to ${options.maxPages} pages):`);
+    let files: Map<string, string>;
+    if (viaCua) {
+      const reader = cuaReader(cuaOptions());
+      try {
+        files = await crawl(reader.read, target!, site, options);
+      } finally {
+        await reader.close();
+      }
+    } else {
+      files = await withPage((page) => crawl(cdpReader(page), target!, site, options));
+    }
+    // Replace the previous map of this app, but only files cq itself generated.
+    mkdirSync(dir, { recursive: true });
+    for (const old of readdirSync(dir).filter((f) => f.endsWith(".cq"))) {
+      if (readFileSync(join(dir, old), "utf8").includes("by `cq map`")) rmSync(join(dir, old));
+    }
+    let queries = 0;
+    for (const [name, text] of files) {
+      writeFileSync(join(dir, name), text);
+      queries += text.match(/^query /gm)?.length ?? 0;
+    }
+    console.log(`wrote ${queries} queries for ${files.size - 1} pages to ${dir}/`);
+    console.log(`see them: cq queries ${site}`);
+    return 0;
+  }
+
   if (command === "map") {
     const map = viaCua
-      ? await mapPage(target, opt.name ?? siteName(target), cuaOptions())
-      : await withPage((page) => generateMap(page, target, opt.name));
+      ? await mapPage(target!, opt.name ?? siteName(target!), cuaOptions())
+      : await withPage((page) => generateMap(page, target!, opt.name));
     const landed = map.match(/^# The site redirected to (\S+);/m)?.[1];
     if (landed && isSignInPage(landed)) {
       console.error(`note: this is a map of the sign-in page (${landed}), not of ${target}.` + (viaCua ? "" : " Drop --fresh to use your own signed-in browser."));
