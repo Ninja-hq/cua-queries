@@ -34,6 +34,8 @@ const fail = (reason, candidates = []) => Object.assign(new Error(reason), { cq:
 let app = null;
 let win = PLAN.window ?? null; // { pid, window_id } once we know which window holds our tab
 let lastToken = null;
+let moved = false; // an action ran since the page was last known to be still
+let note = null;
 let openedTab = PLAN.openedTab ?? false; // only a tab we opened is ours to close
 const vars = {};
 
@@ -134,20 +136,31 @@ async function goto(url) {
     const running = await browserWindows();
     for (const w of running) before.set(w.window_id, await look(w).catch(() => null));
     await cua.call("launch_app", { name: running[0]?.app_name ?? PLAN.browsers[0], urls: [url] });
-    // The window that gained a tab, or whose address changed, is the one that received it.
-    const deadline = Date.now() + 10000;
-    while (!win && Date.now() < deadline) {
+    // Find the window that received it. Certain: its address now shows the site we asked for, and
+    // that is new (the address or the tab strip changed). Likely, after a wait: the site redirected,
+    // so some window's address changed to something else. A window we could not read before is
+    // never taken on a change alone: that is how a wrong tab would get read.
+    const host = (u) => bare(u).split(/[/?#]/)[0].replace(/^www\./, "");
+    const want = host(url);
+    const began = Date.now();
+    while (!win && Date.now() - began < 10000) {
+      let likely = null;
       for (const w of await browserWindows()) {
         const was = before.get(w.window_id);
         const now = await look(w).catch(() => null);
-        if (now && now.address && (!was || now.tabs !== was.tabs || now.address !== was.address)) {
-          win = { pid: w.pid, window_id: w.window_id };
-          app = now.a;
-          openedTab = true;
+        if (!now || !now.address) continue;
+        const changed = !was || now.address !== was.address || now.tabs !== was.tabs;
+        if (host(now.address) === want && changed) {
+          likely = { w, now, sure: true };
           break;
         }
+        if (was && now.address !== was.address && !likely) likely = { w, now, sure: false };
       }
-      if (!win) await cua.sleep(POLL_MS);
+      if (likely && (likely.sure || Date.now() - began > 2500)) {
+        win = { pid: likely.w.pid, window_id: likely.w.window_id };
+        app = likely.now.a;
+        openedTab = true;
+      } else await cua.sleep(POLL_MS);
     }
     if (!win) throw fail(`opened ${url} but could not tell which browser window it went to`);
   }
@@ -181,25 +194,36 @@ async function settle(quietMs = 1000, maxMs = 15000) {
 async function exec(step) {
   switch (step.verb) {
     case "goto":
+      moved = true;
       return goto(step.url);
     case "click": {
-      const [el] = await find(step.role, step.name);
+      const found = await find(step.role, step.name);
+      const [el] = found;
+      // Several different things share this name: say so, so a wrong pick can be traced.
+      const others = [...new Set(found.slice(1).filter((e) => e.url !== el.url).map((e) => e.url ?? nameOf(e)))];
+      if (others.length) note = `${others.length + 1} matches, used the first (${el.url ?? nameOf(el)}); others: ${others.slice(0, 3).join(", ")}`;
       await app.click(el.element_token);
+      moved = true;
       return;
     }
     case "fill": {
       const [el] = await find(step.role, step.name);
       await app.setValue(el.element_token, step.text);
       lastToken = el.element_token;
+      moved = true;
       return;
     }
     case "press": {
       const key = { Enter: "return", Escape: "escape", Backspace: "delete", ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" }[step.key] ?? step.key.toLowerCase();
       if (lastToken) await app.pressKey(key, lastToken).catch(() => app.pressKey(key));
       else await app.pressKey(key);
+      moved = true;
       return;
     }
     case "read": {
+      // After an action the page may still be loading: reading now returns the old or half-drawn list.
+      if (moved) await settle(600, 8000);
+      moved = false;
       const found = await find(step.role, step.name);
       vars[step.into] = found.slice(0, MAX_READ).map((e) => String(nameOf(e)).split(/\s+/).filter(Boolean).join(" "));
       return;
@@ -228,8 +252,9 @@ const began = Date.now();
 for (const step of PLAN.steps) {
   const t0 = Date.now();
   try {
+    note = null;
     await exec(step);
-    result.steps.push({ line: step.line, text: step.src, ms: Date.now() - t0, ok: true });
+    result.steps.push({ line: step.line, text: step.src, ms: Date.now() - t0, ok: true, ...(note ? { note } : {}) });
     if (PLAN.slowMoMs) await cua.sleep(PLAN.slowMoMs);
   } catch (e) {
     result.steps.push({ line: step.line, text: step.src, ms: Date.now() - t0, ok: false });

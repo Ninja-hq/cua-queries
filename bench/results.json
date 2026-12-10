@@ -1,0 +1,68 @@
+[
+  {
+    "task": "github-prs",
+    "mode": "driver",
+    "seconds": 32.4,
+    "turns": 11,
+    "cost_usd": 0.9765,
+    "input_tokens": 910729,
+    "output_tokens": 1992,
+    "is_error": false,
+    "answer": "These are the 5 most recent open pull requests in trycua/cua, from the Pull requests page (open PRs, sorted Newest):\n\n1. **#9400**: fix(cua-driver): report session owner conflicts on start_session\n2. **#9398**: chore(main): release cua-sdk 0.31.20\n3. **#9397**: fix(cua-driver): dismiss macOS setup from the close button\n4. **#9396**: fix(cua): install the daemon's SIGTERM handler before it publishes daemon.json\n5. **#9394**: test(cua-driver): hide the host's kwin_wayland from the release-install test\n\nI opened the page in a new tab in your Brave window, the one showing \"Releases \u00b7 agno-agi/agno"
+  },
+  {
+    "task": "github-prs",
+    "mode": "cq",
+    "seconds": 16.0,
+    "turns": 4,
+    "cost_usd": 0.3775,
+    "input_tokens": 181704,
+    "output_tokens": 314,
+    "is_error": false,
+    "answer": "1. fix(cua-driver): report session owner conflicts on start_session\n2. chore(main): release cua-sdk 0.31.20\n3. fix(cua-driver): dismiss macOS setup from the close button\n4. fix(cua): install the daemon's SIGTERM handler before it publishes daemon.json\n5. test(cua-driver): hide the host's kwin_wayland from the release-install test"
+  },
+  {
+    "task": "youtube-search",
+    "mode": "driver",
+    "seconds": 32.8,
+    "turns": 11,
+    "cost_usd": 0.7381,
+    "input_tokens": 840900,
+    "output_tokens": 1842,
+    "is_error": false,
+    "answer": "1. The spelled-out intro to language modeling: building makemore\n2. Building makemore Part 3: Activations & Gradients, BatchNorm\n3. Building makemore Part 2: MLP"
+  },
+  {
+    "task": "youtube-search",
+    "mode": "cq",
+    "seconds": 16.9,
+    "turns": 4,
+    "cost_usd": 0.373,
+    "input_tokens": 181501,
+    "output_tokens": 313,
+    "is_error": false,
+    "answer": "1. The spelled-out intro to language modeling: building makemore\n2. Building makemore Part 3: Activations & Gradients, BatchNorm\n3. Building makemore Part 2: MLP"
+  },
+  {
+    "task": "github-two-pages",
+    "mode": "driver",
+    "seconds": 41.8,
+    "turns": 12,
+    "cost_usd": 0.8669,
+    "input_tokens": 971841,
+    "output_tokens": 2378,
+    "is_error": false,
+    "answer": "**First 3 open issues** in agno-agi/agno, sorted newest first (the default):\n1. [Feature Request] Claude: support Anthropic async tools (wait_20261101 and tool_result status)\n2. [Bug] Workspace.arun_command() leaks the spawned subprocess when the calling task is cancelled (asyncio.CancelledError)\n3. [Feature Request] Add TinyFish toolkit (web search, page fetch, web agent, remote browser)\n\n**Latest release:** v3.3.2"
+  },
+  {
+    "task": "github-two-pages",
+    "mode": "cq",
+    "seconds": 32.2,
+    "turns": 5,
+    "cost_usd": 0.425,
+    "input_tokens": 248952,
+    "output_tokens": 637,
+    "is_error": false,
+    "answer": "**First 3 open issues on agno-agi/agno:**\n1. [Feature Request] Claude: support Anthropic async tools (wait_20261101 and tool_result status)\n2. [Bug] Workspace.arun_command() leaks the spawned subprocess when the calling task is cancelled (asyncio.CancelledError)\n3. [Feature Request] Add TinyFish toolkit (web search, page fetch, web agent, remote browser)\n\n**Latest release:** v3.3.2"
+  }
+]

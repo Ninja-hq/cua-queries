@@ -12,8 +12,10 @@ import { isSignInPage } from "./signin.ts";
 const USAGE = `cq - run browser plans without a model in the loop
 
   cq run <plan.cq | ->    run a plan (use - to read it from stdin)
+  cq run -e '<step>' ...  run steps given on the command line, one -e per step
   cq check <plan.cq | ->  parse and expand a plan, print the steps, run nothing
-  cq map <url>            crawl a page and emit a map of named queries
+  cq map <url>            read a page and emit a map of named queries
+  cq queries [site]       list the saved sites, or one site's queries
 
 By default cq works in the browser you already have open, in a new tab, with
 everything you are signed in to. It goes through Cua Driver and macOS
@@ -36,6 +38,7 @@ const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     maps: { type: "string", default: join(import.meta.dirname, "..", "maps") },
+    step: { type: "string", short: "e", multiple: true },
     keep: { type: "boolean", default: false },
     fresh: { type: "boolean", default: false },
     headed: { type: "boolean", default: false },
@@ -62,8 +65,8 @@ function loadLibrary(dir: string): Map<string, Query> {
   return library;
 }
 
-function loadPlan(path: string): Step[] {
-  const source = readFileSync(path === "-" ? 0 : path, "utf8");
+function loadPlan(path: string | undefined): Step[] {
+  const source = opt.step?.length ? opt.step.join("\n") + "\n" : readFileSync(path === "-" ? 0 : path!, "utf8");
   return expand(parse(source), loadLibrary(opt.maps));
 }
 
@@ -99,9 +102,28 @@ async function withPage<T>(fn: (page: Awaited<ReturnType<Browser["newPage"]>>) =
 
 async function main(): Promise<number> {
   const [command, target] = positionals;
-  if (opt.help || !command || !target) {
+  const inline = (command === "run" || command === "check") && !!opt.step?.length;
+  if (opt.help || !command || (!target && !inline && command !== "queries")) {
     console.log(USAGE);
     return opt.help ? 0 : 2;
+  }
+
+  if (command === "queries") {
+    const library = loadLibrary(opt.maps);
+    const sites = new Map<string, Query[]>();
+    for (const q of library.values()) {
+      const site = q.name.split(".")[0];
+      sites.set(site, [...(sites.get(site) ?? []), q]);
+    }
+    if (!target) {
+      for (const [site, queries] of sites) console.log(`${site}  (${queries.length} queries)`);
+      if (!sites.size) console.log("no maps yet: cq map <url> -o <file in the maps folder>");
+      else console.log("\ncq queries <site> lists one site's queries");
+      return 0;
+    }
+    for (const q of sites.get(target) ?? []) console.log(`${q.name}${q.params.length ? `(${q.params.join(", ")})` : ""}`);
+    if (!sites.has(target)) console.log(`no map for "${target}". Sites: ${[...sites.keys()].join(", ") || "none"}`);
+    return 0;
   }
 
   if (command === "check") {
@@ -124,7 +146,10 @@ async function main(): Promise<number> {
     if (opt.json) {
       console.log(JSON.stringify(result, null, 2));
     } else {
-      for (const s of result.steps) console.log(`${s.ok ? "ok  " : "FAIL"} ${String(s.ms).padStart(8)}ms  ${s.text}`);
+      for (const s of result.steps) {
+        console.log(`${s.ok ? "ok  " : "FAIL"} ${String(s.ms).padStart(8)}ms  ${s.text}`);
+        if ("note" in s && s.note) console.log(`${" ".repeat(16)}note: ${s.note}`);
+      }
       console.log(`\n${result.ok ? "done" : "failed"}: ${result.steps.length}/${steps.length} steps in ${result.ms}ms`);
       for (const [name, items] of Object.entries(result.vars)) console.log(`\n${name} = ${JSON.stringify(items, null, 2)}`);
       if (result.error) {

@@ -115,7 +115,7 @@ Every link on the page becomes a `hn.go.<name>` query, every button a
 `hn.click.<name>`, every field a `hn.fill.<name>`. To see them:
 
 ```bash
-grep '^query ' maps/hn.cq
+node src/cli.ts queries hn
 ```
 
 Any plan can then use them, because cq loads every file in `maps/`:
@@ -157,8 +157,8 @@ Tell the agent (Claude Code, Codex, Cursor) this, or put it in its
 instructions file:
 
 > For browser tasks, use cq in `<path to cua-queries>`. List the saved queries
-> with `grep '^query ' maps/*.cq`. Write the steps to a `.cq` file and run
-> `node src/cli.ts run <file> --json`. If a step fails, read the report, fix
+> with `node src/cli.ts queries`. Run the steps in one command, one `-e` per
+> step: `node src/cli.ts run --json -e '<step>' -e '<step>'`. If a step fails, read the report, fix
 > the file and run again. If no map exists for the site, make one with
 > `node src/cli.ts map <address> -o maps/<site>.cq`.
 

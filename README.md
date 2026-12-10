@@ -29,7 +29,7 @@ press Enter
 read heading -> headings
 ```
 
-About **6 seconds** in your own browser. A step-by-step agent took **22**.
+The plan runs in about **6 seconds** in your own browser, with one model call instead of one per step.
 
 > Early prototype. macOS only, tested with Brave.
 
@@ -46,6 +46,18 @@ cq does the trip to the right screen. Your agent's normal computer-use tools do 
 | **Pull text off a page** | Navigates and reads it | Uses the text |
 
 Not a fit: tasks on a site you will visit once, and anything a command-line tool already does (use `gh` to create a pull request or comment, not a browser).
+
+## Benchmark
+
+The same task done by Claude Code two ways, in a real signed-in browser:
+
+| Task | Step by step (Cua Driver tools) | With cq |
+| --- | --- | --- |
+| **GitHub**: 5 latest open PRs | 32 s · 11 turns · $0.98 | **16 s · 4 turns · $0.38** |
+| **YouTube**: search, first 3 results | 33 s · 11 turns · $0.74 | **17 s · 4 turns · $0.37** |
+| **GitHub**: issues, then releases | 42 s · 12 turns · $0.87 | **32 s · 5 turns · $0.43** |
+
+Same correct answers both ways. One trial each, against a strong baseline; see [bench/](bench/README.md) for the method and caveats.
 
 ## Install
 
@@ -112,11 +124,15 @@ cua-driver call get_window_state '{"pid":1086,"window_id":157,"include_accessibi
 ### By hand
 
 ```bash
-cq map https://news.ycombinator.com/ -o maps/hn.cq
+cq run -e 'goto "https://github.com/trycua/cua/pulls"' -e 'read link -> links'
 ```
 
 ```bash
-cq run examples/hackernews-map.cq
+cq map https://github.com/ --name github -o maps/github.cq
+```
+
+```bash
+cq queries github
 ```
 
 Add `--fresh` to run in a separate, hidden browser that needs no Cua Driver.

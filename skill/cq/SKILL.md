@@ -11,15 +11,31 @@ result. Do not click through the site step by step when a plan can do it.
 
 ## Loop
 
-1. See which sites already have saved queries:
-   `grep -h '^query ' "$(dirname "$(readlink -f "$(command -v cq)")")/../maps/"*.cq`
-2. No map for the page you need? Make one (reads the page, writes queries):
-   `cq map <address> -o <that maps folder>/<site>.cq`
-3. Write the plan to a file, then run it: `cq run plan.cq --json`
-   (`cq check plan.cq` shows the expanded steps without touching the browser.)
-4. If a step fails, the result says which line, why, and what was on the page
-   instead. Fix that line and run again. Do not fall back to clicking by hand
+Two commands is the normal case. Do not look for cq's files or read its help.
+
+1. `cq queries` lists the sites that have saved queries; `cq queries <site>`
+   lists that site's queries. Skip this when you already know the address.
+2. Run the whole task in one command, one `-e` per step:
+
+   ```
+   cq run --json -e 'goto "https://github.com/trycua/cua/pulls"' -e 'read link -> links'
+   ```
+
+   A long plan can go in a file instead: `cq run plan.cq --json`.
+3. If a step fails, the result says which line, why, and what was on the page
+   instead. Fix that step and run again. Do not fall back to clicking by hand
    until a corrected plan has failed too.
+
+Make plans short:
+
+- `goto` the exact address when you know or can guess it (a search URL, a
+  repo's `/pulls` page). It beats clicking through menus.
+- A step result may carry a `note` saying a name matched several things and
+  the first was used. If that was the wrong one, `goto` its address instead.
+- `read` returns everything of that kind on the page, navigation included.
+  Pick what you need from the list.
+- No map for a site you will use again? `cq map <address> --name <site> -o <file>`
+  writes one; put it in the folder `cq queries` reads to make it permanent.
 
 ## Hand over to look, screenshot or upload
 

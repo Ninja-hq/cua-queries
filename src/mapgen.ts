@@ -96,7 +96,7 @@ export function buildMap(
     used.add(name);
     return name;
   };
-  const bare = (u: string) => u.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const bare = (u: string) => u.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
 
   const out = [`# Map of ${url}`, `# Generated ${new Date().toISOString()} by \`cq map\`. Regenerate when the page changes.`, ""];
   if (bare(landed) !== bare(url)) out.splice(2, 0, `# The site redirected to ${landed}; this maps that page.`);
