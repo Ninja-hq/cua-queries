@@ -80,12 +80,6 @@ cq run -e 'goto "https://en.wikipedia.org/wiki/Hedgehog"' -e 'read heading -> he
 
 No install needed to try it once: `npx @ninja-hq/cq doctor`.
 
-To install the latest code straight from GitHub instead:
-
-```bash
-npm install -g github:Ninja-hq/cua-queries
-```
-
 ## How to use it
 
 ### With Claude Code
