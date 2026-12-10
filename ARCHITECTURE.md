@@ -170,7 +170,3 @@ Each of these teaches one layer. Do them in order.
 7. **Change something.** Add a verb. `wait 500` is a good first one: a case in
    `parseAction` in `lang.ts`, a type in `Action`, and a case in `exec` in
    `cua-script.js`.
-
-Background reading: `notes/computer-use.md` (how computer-use agents work) and
-`notes/memory-and-orchestration.md` (what else exists, and where this idea
-stands against it).

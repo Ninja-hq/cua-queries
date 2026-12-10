@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Browser } from "./cdp.ts";
+import { doctor, skill } from "./doctor.ts";
 import { expand, parse, ParseError, type Query, type Step } from "./lang.ts";
 import { cuaReader, findDriver, mapPage, runPlan, waitForSignIn } from "./cua.ts";
 import { cdpReader, crawl, generateMap, siteName } from "./mapgen.ts";
@@ -17,6 +19,8 @@ const USAGE = `cq - run browser plans without a model in the loop
   cq map <url>            map a whole app: follow its links, one file per page, into maps/<site>/
   cq map <url> --page     map just that one page (prints it; -o <file> to save)
   cq queries [name]       list the saved sites, a site's pages, or a page's queries
+  cq doctor               check this machine is ready, and say what to fix
+  cq skill install        add the cq skill to Claude Code (cq skill show prints it)
 
 By default cq works in the browser you already have open, in a new tab, with
 everything you are signed in to. It goes through Cua Driver and macOS
@@ -24,7 +28,7 @@ accessibility, so there is nothing to switch on in the browser. If a site asks
 you to sign in, cq waits while you do, then carries on. It never types a password.
 
 Options
-  --maps <dir>      directory of .cq maps to load          (default: maps/ next to cq)
+  --maps <dir>      where maps are kept                    (default: ~/.cq/maps, or $CQ_MAPS)
   --keep            leave the tab open when the run ends
   --fresh           use a separate, hidden, empty browser instead (signed in to nothing)
   --headed          show the window of a --fresh browser
@@ -39,7 +43,7 @@ Options
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    maps: { type: "string", default: join(import.meta.dirname, "..", "maps") },
+    maps: { type: "string" },
     step: { type: "string", short: "e", multiple: true },
     keep: { type: "boolean", default: false },
     fresh: { type: "boolean", default: false },
@@ -55,8 +59,18 @@ const { values: opt, positionals } = parseArgs({
   },
 });
 
-function loadLibrary(dir: string): Map<string, Query> {
+/** Where the person's own maps are kept and written. */
+const userMaps = opt.maps ?? process.env.CQ_MAPS ?? join(homedir(), ".cq", "maps");
+/** Maps to load: the person's, plus any that sit next to cq itself (a source checkout has some). */
+const mapDirs = opt.maps ? [opt.maps] : [join(import.meta.dirname, "..", "maps"), userMaps];
+
+function loadLibrary(dirs: string[] = mapDirs): Map<string, Query> {
   const library = new Map<string, Query>();
+  for (const dir of dirs) loadInto(library, dir);
+  return library;
+}
+
+function loadInto(library: Map<string, Query>, dir: string): Map<string, Query> {
   if (!existsSync(dir)) return library;
   // A map is a .cq file, or a folder of them for an app with several pages.
   const files = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith(".cq")).sort();
@@ -73,7 +87,7 @@ function loadLibrary(dir: string): Map<string, Query> {
 
 function loadPlan(path: string | undefined): Step[] {
   const source = opt.step?.length ? opt.step.join("\n") + "\n" : readFileSync(path === "-" ? 0 : path!, "utf8");
-  return expand(parse(source), loadLibrary(opt.maps));
+  return expand(parse(source), loadLibrary());
 }
 
 /** Your own browser through Cua Driver, unless a separate one was asked for. */
@@ -108,6 +122,8 @@ async function withPage<T>(fn: (page: Awaited<ReturnType<Browser["newPage"]>>) =
 
 async function main(): Promise<number> {
   const [command, target] = positionals;
+  if (command === "doctor" && !opt.help) return doctor(userMaps);
+  if (command === "skill" && !opt.help) return skill(target);
   const inline = (command === "run" || command === "check") && !!opt.step?.length;
   if (opt.help || !command || (!target && !inline && command !== "queries")) {
     console.log(USAGE);
@@ -116,7 +132,7 @@ async function main(): Promise<number> {
 
   if (command === "queries") {
     // Names are dotted: site.page.kind.thing. List one level at a time so the output stays short.
-    const names = [...loadLibrary(opt.maps).values()].map((q) => `${q.name}${q.params.length ? `(${q.params.join(", ")})` : ""}`);
+    const names = [...loadLibrary().values()].map((q) => `${q.name}${q.params.length ? `(${q.params.join(", ")})` : ""}`);
     const prefix = target ? `${target.replace(/\.$/, "")}.` : "";
     const under = names.filter((n) => n.startsWith(prefix));
     if (!under.length) {
@@ -175,7 +191,7 @@ async function main(): Promise<number> {
 
   if (command === "map" && !opt.page) {
     const site = opt.name ?? siteName(target!);
-    const dir = opt.out ?? join(opt.maps, site);
+    const dir = opt.out ?? join(userMaps, site);
     const options = { maxPages: Number(opt["max-pages"]), onPage: (p: { name: string; url: string; controls: number }) => console.error(`  ${p.name.padEnd(28)} ${p.url}`) };
     console.error(`mapping ${site} (up to ${options.maxPages} pages):`);
     let files: Map<string, string>;

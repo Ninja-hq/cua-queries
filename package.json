@@ -1,22 +1,51 @@
 {
-  "name": "cq",
+  "name": "@ninja-hq/cq",
   "version": "0.1.0",
   "description": "A cache layer for computer use: saved per-site queries let an agent run a whole browser task in one shot instead of one model call per click",
   "type": "module",
-  "private": true,
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
     "cq": "node src/cli.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/cua-script.js dist/ && chmod +x dist/cli.js",
     "test": "node --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",
     "typescript": "^5.8.0"
   },
   "bin": {
-    "cq": "src/cli.ts"
+    "cq": "dist/cli.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ninja-hq/cua-queries.git"
+  },
+  "homepage": "https://github.com/Ninja-hq/cua-queries#readme",
+  "keywords": [
+    "computer-use",
+    "browser-automation",
+    "agents",
+    "claude-code",
+    "cua",
+    "accessibility"
+  ],
+  "files": [
+    "dist",
+    "skill",
+    "examples/wikipedia.cq",
+    "examples/hackernews.cq",
+    "README.md",
+    "GUIDE.md"
+  ],
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

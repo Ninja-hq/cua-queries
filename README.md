@@ -64,31 +64,29 @@ Same correct answers both ways. One trial each, against a strong baseline; see [
 You need a Mac, Node 22.18+, a Chromium browser (Brave, Chrome, Edge) and [Cua Driver](https://cua.ai/docs/cua-driver).
 
 ```bash
-cua-driver permissions grant
+npm install -g @ninja-hq/cq
 ```
 
 ```bash
-git clone https://github.com/Ninja-hq/cua-queries && cd cua-queries
+cq doctor
 ```
+
+`cq doctor` checks your setup and tells you exactly what to run if something is missing. Then try it:
 
 ```bash
-ln -s "$PWD/src/cli.ts" ~/.local/bin/cq
+cq run -e 'goto "https://en.wikipedia.org/wiki/Hedgehog"' -e 'read heading -> headings'
 ```
 
-Check it works:
-
-```bash
-cq run examples/wikipedia.cq
-```
+No install needed to try it once: `npx @ninja-hq/cq doctor`.
 
 ## How to use it
 
 ### With Claude Code
 
-Link the skill once:
+Add the skill once:
 
 ```bash
-ln -s "$PWD/skill/cq" ~/.claude/skills/cq
+cq skill install
 ```
 
 Then, in a new session in any project:
@@ -99,7 +97,7 @@ Use cq to open my app at localhost:3000, go to Settings, and screenshot it.
 
 ### With another agent (T3 Code, OpenCode, Codex, Cursor)
 
-Paste the contents of [skill/cq/SKILL.md](skill/cq/SKILL.md) into the agent's rules file (`AGENTS.md` or its equivalent). It tells the agent when to use cq, the plan language, and how to hand over to its own computer-use tools.
+Run `cq skill show` and paste the output into the agent's rules file (`AGENTS.md` or its equivalent). It tells the agent when to use cq, the plan language, and how to hand over to its own computer-use tools.
 
 ### With Cua Driver directly
 
@@ -145,10 +143,10 @@ Add `--fresh` to run in a separate, hidden browser that needs no Cua Driver.
 
 ## How a map is stored
 
-One folder per app, one file per page:
+Maps live in `~/.cq/maps`, one folder per app, one file per page:
 
 ```
-maps/myapp/
+~/.cq/maps/myapp/
   _site.cq       myapp.open, myapp.go.<page> for every page, and what every page shares (header, sidebar)
   home.cq        myapp.home.click.*, myapp.home.fill.*
   settings.cq    myapp.settings.click.*, myapp.settings.fill.*
@@ -191,8 +189,7 @@ A plan acts as you on every site your browser is signed in to. Read a plan or ma
 
 - [User guide](GUIDE.md): every step, maps, sign-in, troubleshooting
 - [Architecture](ARCHITECTURE.md): how the pieces fit
-- [Notes](notes/computer-use.md): how computer-use agents work, and [what else exists](notes/memory-and-orchestration.md)
 
-Develop with `npm install && npm test`. The tests run in a separate hidden browser, not yours.
+To work on cq itself, clone the repo and run `npm install && npm test`; `node src/cli.ts` runs it from source. The tests use a separate hidden browser, not yours.
 
 <p align="right"><a href="#top">Back to top</a></p>

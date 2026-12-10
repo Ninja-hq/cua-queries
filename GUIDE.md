@@ -21,23 +21,16 @@ Status: an early prototype. macOS only, tested with Brave. Expect rough edges.
 ## Set up (once)
 
 1. Install Cua Driver from https://cua.ai/docs/cua-driver.
-2. Give it its two macOS permissions (Accessibility and Screen Recording):
+2. Install cq:
 
    ```bash
-   cua-driver permissions grant
+   npm install -g @ninja-hq/cq
    ```
 
-3. Get cq:
+3. Check everything is ready. It tells you what to run if something is not:
 
    ```bash
-   git clone https://github.com/Ninja-hq/cua-queries && cd cua-queries
-   ```
-
-4. Check it works. This opens a Wikipedia tab in your browser, searches, reads
-   the headings and closes the tab:
-
-   ```bash
-   node src/cli.ts run examples/wikipedia.cq
+   cq doctor
    ```
 
 There is nothing to switch on in the browser, and nothing to install in it.
@@ -57,7 +50,7 @@ read link -> links
 Run it:
 
 ```bash
-node src/cli.ts run first.cq
+cq run first.cq
 ```
 
 You get each step's time, then the text of every link it read.
@@ -108,7 +101,7 @@ A **map** is a folder of queries for one app, a file per page. cq writes it
 for you by following the app's links:
 
 ```bash
-node src/cli.ts map https://news.ycombinator.com/ --name hn
+cq map https://news.ycombinator.com/ --name hn
 ```
 
 It only navigates. It clicks nothing and submits nothing, and it skips links
@@ -118,11 +111,11 @@ than the default 25; `--page` maps just the one address.
 See what it found, one level at a time:
 
 ```bash
-node src/cli.ts queries hn
+cq queries hn
 ```
 
 ```bash
-node src/cli.ts queries hn.newest
+cq queries hn.newest
 ```
 
 Names follow one pattern:
@@ -134,7 +127,7 @@ Names follow one pattern:
 | `hn.<page>.fill.<thing>` | Types into a field on that page |
 | `hn.click.<thing>` | Clicks something every page has (header, sidebar) |
 
-Any plan can use them, because cq loads everything in `maps/`:
+Any plan can use them, because cq loads everything in `~/.cq/maps`:
 
 ```
 use hn.go.newest
@@ -172,11 +165,11 @@ changed, regenerate its map. `--json` gives the same report as data.
 Tell the agent (Claude Code, Codex, Cursor) this, or put it in its
 instructions file:
 
-> For browser tasks, use cq in `<path to cua-queries>`. List the saved queries
-> with `node src/cli.ts queries`. Run the steps in one command, one `-e` per
-> step: `node src/cli.ts run --json -e '<step>' -e '<step>'`. If a step fails, read the report, fix
+> For browser tasks, use the `cq` command. List the saved queries
+> with `cq queries`. Run the steps in one command, one `-e` per
+> step: `cq run --json -e '<step>' -e '<step>'`. If a step fails, read the report, fix
 > the file and run again. If no map exists for the site, make one with
-> `node src/cli.ts map <address> -o maps/<site>.cq`.
+> `cq map <address> --name <site>`.
 
 The agent then spends one turn writing the plan instead of one turn per click.
 

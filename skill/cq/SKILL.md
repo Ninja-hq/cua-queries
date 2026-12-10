@@ -86,6 +86,8 @@ for its target (5 s; `--timeout <ms>` to change), so never add pauses.
 
 ## Rules
 
+- If `cq` is not found or cannot reach the browser, run `cq doctor` and tell
+  the user what it says to fix. Do not try to install things yourself.
 - If the site shows a sign-in page, cq waits for the user to sign in. Tell the
   user to sign in in that tab. Never put a password or other secret in a plan.
 - Stop the plan before any step that pays, sends, posts or deletes, and ask

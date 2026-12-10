@@ -58,7 +58,8 @@ export function findDriver(): { bin: string; args: string[] } | null {
   return null;
 }
 
-function call(tool: string, input: unknown): Promise<any> {
+/** One call to a Cua Driver tool. */
+export function driverCall(tool: string, input: unknown): Promise<any> {
   const driver = findDriver();
   if (!driver) throw new CuaError("Cua Driver is not installed; see https://cua.ai/docs/cua-driver, or pass --fresh to use a separate browser");
   return new Promise((resolve, reject) => {
@@ -99,7 +100,7 @@ export interface CuaOptions {
 
 async function runOnce(steps: Step[], { timeoutMs = 5000, slowMoMs = 0, window = null, snapshot = false, openedTab = false, close = false }: CuaOptions): Promise<CuaResult> {
   const plan = { steps, timeoutMs, slowMoMs, window, snapshot, openedTab, close, browsers: BROWSERS };
-  const answer = await call("run_script", {
+  const answer = await driverCall("run_script", {
     script: `const PLAN = ${JSON.stringify(plan)};\n${SCRIPT}`,
     session: "cq",
     timeout_ms: 120_000,
