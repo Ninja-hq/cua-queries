@@ -1,0 +1,9 @@
+<!doctype html>
+<title>Late app</title>
+<div id="root"></div>
+<script>
+  // Like a single-page app: the interface is drawn well after the load event.
+  setTimeout(() => {
+    document.getElementById("root").innerHTML = '<input aria-label="Email"><button>Log in</button>';
+  }, 700);
+</script>

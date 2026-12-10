@@ -9,6 +9,7 @@ import { Browser, findBrowser, type Page } from "../src/cdp.ts";
 import { expand, parse } from "../src/lang.ts";
 import { generateMap } from "../src/mapgen.ts";
 import { Runtime } from "../src/runtime.ts";
+import { isSignInPage } from "../src/signin.ts";
 
 let hasBrowser = true;
 try {
@@ -108,4 +109,29 @@ test("a generated map is valid cq and its queries run", opts, async () => {
   );
   assert.equal(result.error, undefined);
   assert.deepEqual(result.vars.items, ["Blue mug"]);
+});
+
+test("a map waits for an interface that is drawn after load", opts, async () => {
+  const page = await browser.newPage();
+  try {
+    const library = parse(await generateMap(page, `${base}/late.html`, "late")).queries;
+    assert.deepEqual([...library.keys()], ["late.open", "late.fill.email", "late.click.log_in"]);
+  } finally {
+    await page.close();
+  }
+});
+
+test("recognises sign-in pages from the address, not the query string", () => {
+  for (const url of ["https://app.deel.com/login", "https://accounts.google.com/v3/signin/identifier", "https://os.agno.com/signin", "https://x.okta.com/oauth2/v1/authorize"]) {
+    assert.equal(isSignInPage(url), true, url);
+  }
+  for (const url of ["https://app.deel.com/people", "https://news.ycombinator.com/newest", "https://example.com/blog/login-tips-for-authors?auth=1"]) {
+    assert.equal(isSignInPage(url), false, url);
+  }
+});
+
+test("a plan that lands on a sign-in page reports the miss there", opts, async () => {
+  const result = await run('goto "BASE/private.html"\nclick button "New contract"', 500);
+  assert.match(result.error!.url, /login\.html/);
+  assert.deepEqual(result.error!.candidates, ["Sign in"]);
 });

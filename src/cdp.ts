@@ -1,4 +1,10 @@
-/** Minimal Chrome DevTools Protocol client, plus launching Brave/Chrome for it. */
+/**
+ * Minimal Chrome DevTools Protocol client, plus launching a throwaway browser for it.
+ *
+ * This is the `--fresh` backend: a separate, empty, hidden browser that cq starts
+ * and deletes. It is what the tests use, and what works without Cua Driver.
+ * Driving the browser you already have open is cua.ts.
+ */
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -29,20 +35,56 @@ export function findBrowser(): string {
   return found;
 }
 
-/** A browser process we own (launch) or one already running (attach). */
-export class Browser {
-  readonly port: number;
-  #proc: ChildProcess | null;
-  #profile: string | null;
+/** The debugging endpoint a running browser wrote into its profile directory, if any. */
+function readEndpoint(dir: string): { port: number; path: string } | null {
+  let text: string;
+  try {
+    text = readFileSync(join(dir, "DevToolsActivePort"), "utf8");
+  } catch {
+    return null;
+  }
+  const [port, path] = text.split("\n").map((s) => s.trim());
+  return Number(port) ? { port: Number(port), path: path || "/devtools/browser" } : null;
+}
 
-  private constructor(port: number, proc: ChildProcess | null, profile: string | null) {
-    this.port = port;
+function openSocket(url: string, timeoutMs: number): Promise<WebSocket> {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url);
+    const timer = setTimeout(() => {
+      ws.close();
+      reject(new CDPError(`no answer from ${url} within ${timeoutMs}ms`));
+    }, timeoutMs);
+    ws.addEventListener("open", () => (clearTimeout(timer), resolve(ws)), { once: true });
+    ws.addEventListener("error", () => (clearTimeout(timer), reject(new CDPError(`cannot connect to ${url}`))), { once: true });
+  });
+}
+
+interface Pending {
+  resolve: (value: any) => void;
+  reject: (error: Error) => void;
+}
+
+/** A hidden browser with an empty profile that cq starts, and deletes on close. */
+export class Browser {
+  #ws: WebSocket;
+  #proc: ChildProcess;
+  #profile: string;
+  #nextId = 1;
+  #pending = new Map<number, Pending>();
+  #pages = new Map<string, Page>();
+
+  private constructor(ws: WebSocket, proc: ChildProcess, profile: string) {
+    this.#ws = ws;
     this.#proc = proc;
     this.#profile = profile;
+    ws.addEventListener("message", (e) => this.#onMessage(JSON.parse(String(e.data))));
+    ws.addEventListener("close", () => {
+      for (const p of this.#pending.values()) p.reject(new CDPError("connection closed"));
+      this.#pending.clear();
+    });
   }
 
   static async launch({ headless = true } = {}): Promise<Browser> {
-    // A throwaway profile: never touches the user's real browser profile.
     const profile = mkdtempSync(join(tmpdir(), "cq-profile-"));
     const args = [
       "--remote-debugging-port=0",
@@ -54,77 +96,16 @@ export class Browser {
       "about:blank",
     ];
     const proc = spawn(findBrowser(), args, { stdio: "ignore" });
-    const portFile = join(profile, "DevToolsActivePort");
     const deadline = Date.now() + 20_000;
     while (Date.now() < deadline && proc.exitCode === null) {
-      if (existsSync(portFile)) {
-        const port = Number(readFileSync(portFile, "utf8").split("\n")[0]);
-        if (port) return new Browser(port, proc, profile);
-      }
+      const endpoint = readEndpoint(profile);
+      const ws = endpoint && (await openSocket(`ws://127.0.0.1:${endpoint.port}${endpoint.path}`, 3000).catch(() => null));
+      if (ws) return new Browser(ws, proc, profile);
       await sleep(50);
     }
     proc.kill();
     rmSync(profile, { recursive: true, force: true });
     throw new CDPError("browser did not open a DevTools port");
-  }
-
-  static attach(port: number): Browser {
-    return new Browser(port, null, null);
-  }
-
-  async http(path: string, method = "GET"): Promise<any> {
-    const res = await fetch(`http://127.0.0.1:${this.port}${path}`, { method });
-    if (!res.ok) throw new CDPError(`DevTools ${path}: HTTP ${res.status}`);
-    return res.json().catch(() => null);
-  }
-
-  async newPage(): Promise<Page> {
-    const target = await this.http("/json/new?about:blank", "PUT");
-    return Page.connect(this, target.id, target.webSocketDebuggerUrl);
-  }
-
-  async close(): Promise<void> {
-    const proc = this.#proc;
-    if (proc && proc.exitCode === null) {
-      const exited = new Promise((resolve) => proc.once("exit", resolve));
-      proc.kill();
-      await Promise.race([exited, sleep(5000).then(() => proc.kill("SIGKILL"))]);
-    }
-    if (this.#profile) rmSync(this.#profile, { recursive: true, force: true });
-  }
-}
-
-interface Pending {
-  resolve: (value: any) => void;
-  reject: (error: Error) => void;
-}
-
-export class Page {
-  #browser: Browser;
-  #targetId: string;
-  #ws: WebSocket;
-  #nextId = 1;
-  #pending = new Map<number, Pending>();
-  #waiters: { event: string; resolve: (params: any) => void }[] = [];
-
-  private constructor(browser: Browser, targetId: string, ws: WebSocket) {
-    this.#browser = browser;
-    this.#targetId = targetId;
-    this.#ws = ws;
-    ws.addEventListener("message", (e) => this.#onMessage(JSON.parse(String(e.data))));
-    ws.addEventListener("close", () => {
-      for (const p of this.#pending.values()) p.reject(new CDPError("connection closed"));
-      this.#pending.clear();
-    });
-  }
-
-  static async connect(browser: Browser, targetId: string, wsUrl: string): Promise<Page> {
-    const ws = new WebSocket(wsUrl);
-    await new Promise<void>((resolve, reject) => {
-      ws.addEventListener("open", () => resolve(), { once: true });
-      ws.addEventListener("error", () => reject(new CDPError(`cannot connect to ${wsUrl}`)), { once: true });
-    });
-    return new Page(browser, targetId, ws);
   }
 
   #onMessage(msg: any): void {
@@ -134,19 +115,61 @@ export class Page {
       this.#pending.delete(msg.id);
       if (msg.error) pending.reject(new CDPError(msg.error.message ?? "CDP error"));
       else pending.resolve(msg.result ?? {});
-      return;
+    } else if (msg.sessionId) {
+      this.#pages.get(msg.sessionId)?.dispatch(msg.method, msg.params ?? {});
     }
-    const due = this.#waiters.filter((w) => w.event === msg.method);
-    this.#waiters = this.#waiters.filter((w) => w.event !== msg.method);
-    for (const w of due) w.resolve(msg.params ?? {});
   }
 
-  send(method: string, params: Record<string, unknown> = {}): Promise<any> {
+  send(method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<any> {
     const id = this.#nextId++;
     return new Promise((resolve, reject) => {
       this.#pending.set(id, { resolve, reject });
-      this.#ws.send(JSON.stringify({ id, method, params }));
+      this.#ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
+  }
+
+  async newPage(): Promise<Page> {
+    const { targetId } = await this.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await this.send("Target.attachToTarget", { targetId, flatten: true });
+    const page = new Page(this, targetId, sessionId);
+    this.#pages.set(sessionId, page);
+    return page;
+  }
+
+  async close(): Promise<void> {
+    const proc = this.#proc;
+    if (proc.exitCode === null) {
+      const exited = new Promise((resolve) => proc.once("exit", resolve));
+      proc.kill();
+      await Promise.race([exited, sleep(5000).then(() => proc.kill("SIGKILL"))]);
+    }
+    this.#ws.close();
+    rmSync(this.#profile, { recursive: true, force: true });
+  }
+}
+
+/** One tab, addressed through the browser's connection. */
+export class Page {
+  #browser: Browser;
+  #targetId: string;
+  #sessionId: string;
+  #waiters: { event: string; resolve: (params: any) => void }[] = [];
+
+  constructor(browser: Browser, targetId: string, sessionId: string) {
+    this.#browser = browser;
+    this.#targetId = targetId;
+    this.#sessionId = sessionId;
+  }
+
+  /** Called by the browser connection for each event that belongs to this tab. */
+  dispatch(event: string, params: any): void {
+    const due = this.#waiters.filter((w) => w.event === event);
+    this.#waiters = this.#waiters.filter((w) => w.event !== event);
+    for (const w of due) w.resolve(params);
+  }
+
+  send(method: string, params: Record<string, unknown> = {}): Promise<any> {
+    return this.#browser.send(method, params, this.#sessionId);
   }
 
   /** Resolves on the next occurrence of an event; call before triggering it. */
@@ -155,7 +178,6 @@ export class Page {
   }
 
   async close(): Promise<void> {
-    this.#ws.close();
-    await this.#browser.http(`/json/close/${this.#targetId}`).catch(() => {});
+    await this.#browser.send("Target.closeTarget", { targetId: this.#targetId }).catch(() => {});
   }
 }

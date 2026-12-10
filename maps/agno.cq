@@ -1,0 +1,119 @@
+# Map of https://agno.com/
+# Generated 2026-12-03T22:15:18.456Z by `cq map`. Regenerate when the page changes.
+
+query agno.open():
+  goto "https://agno.com/"
+
+query agno.go.skip_to_content():
+  goto "https://www.agno.com/#main"
+
+query agno.go.agno_home():
+  goto "https://www.agno.com/"
+
+query agno.go.agno_sdk():
+  goto "https://www.agno.com/products/sdk"
+
+query agno.go.agentos():
+  goto "https://www.agno.com/products/runtime"
+
+query agno.go.control_plane():
+  goto "https://www.agno.com/products/control-plane"
+
+query agno.go.docs():
+  goto "https://docs.agno.com/"
+
+query agno.go.knowledge_base():
+  goto "https://www.agno.com/kb"
+
+query agno.go.blog():
+  goto "https://www.agno.com/blog"
+
+query agno.go.changelog():
+  goto "https://www.agno.com/changelog"
+
+query agno.go.customers():
+  goto "https://www.agno.com/customers"
+
+query agno.go.community():
+  goto "https://www.agno.com/community"
+
+query agno.go.pricing():
+  goto "https://www.agno.com/pricing"
+
+query agno.go.enterprise():
+  goto "https://www.agno.com/enterprise"
+
+query agno.go.login():
+  goto "https://os.agno.com/signin"
+
+query agno.go.sign_up():
+  goto "https://os.agno.com/"
+
+query agno.go.ask_super_agent():
+  goto "https://os.agno.com/try-demo"
+
+query agno.go.see_update():
+  goto "https://www.agno.com/blog/connect-agents-to-slack"
+
+query agno.go.see_update_2():
+  goto "https://www.agno.com/blog/agent-evals-are-the-new-unit-tests"
+
+query agno.go.x():
+  goto "https://x.com/AgnoHQ"
+
+query agno.go.linkedin():
+  goto "https://linkedin.com/company/agno-agi"
+
+query agno.go.terms_of_service():
+  goto "https://os.agno.com/legal/tos"
+
+query agno.go.privacy_policy():
+  goto "https://os.agno.com/legal/privacy"
+
+query agno.click.previous_quote():
+  click button "Previous quote"
+
+query agno.click.go_to_quote_1():
+  click button "Go to quote 1"
+
+query agno.click.go_to_quote_2():
+  click button "Go to quote 2"
+
+query agno.click.go_to_quote_3():
+  click button "Go to quote 3"
+
+query agno.click.go_to_quote_4():
+  click button "Go to quote 4"
+
+query agno.click.go_to_quote_5():
+  click button "Go to quote 5"
+
+query agno.click.go_to_quote_6():
+  click button "Go to quote 6"
+
+query agno.click.go_to_quote_7():
+  click button "Go to quote 7"
+
+query agno.click.go_to_quote_8():
+  click button "Go to quote 8"
+
+query agno.click.next_quote():
+  click button "Next quote"
+
+query agno.click.products():
+  click button "Products"
+
+query agno.click.resources():
+  click button "Resources"
+
+query agno.click.copy_prompt_for_coding_agent():
+  click button "COPY PROMPT FOR CODING AGENT"
+
+query agno.click.agent():
+  click tab "Agent"
+
+query agno.click.team():
+  click tab "Team"
+
+query agno.click.workflow():
+  click tab "Workflow"

@@ -1,7 +1,7 @@
 {
   "name": "cq",
   "version": "0.1.0",
-  "description": "A query language that lets an agent drive a browser in one shot instead of one model call per click",
+  "description": "A cache layer for computer use: saved per-site queries let an agent run a whole browser task in one shot instead of one model call per click",
   "type": "module",
   "private": true,
   "engines": {
@@ -15,5 +15,8 @@
   "devDependencies": {
     "@types/node": "^22.18.0",
     "typescript": "^5.8.0"
+  },
+  "bin": {
+    "cq": "src/cli.ts"
   }
 }

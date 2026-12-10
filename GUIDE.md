@@ -1,0 +1,196 @@
+# cq user guide
+
+cq is a cache layer for computer use: what an AI agent learns about a site is
+saved, so the next task on that site runs in seconds instead of click by click.
+
+cq runs a list of browser steps in the browser you already have open, in one
+go, with no AI model deciding each click. You (or an AI agent) write the steps
+once; cq replays them in seconds, signed in as you.
+
+Status: an early prototype. macOS only, tested with Brave. Expect rough edges.
+
+## What you need
+
+| Requirement | Why |
+| --- | --- |
+| A Mac | cq presses things through macOS accessibility |
+| Brave, Chrome, Edge or Chromium, open | That is the browser cq works in |
+| Node.js 22.18 or newer | Runs cq; nothing to build |
+| [Cua Driver](https://cua.ai/docs/cua-driver) | Does the actual finding and pressing |
+
+## Set up (once)
+
+1. Install Cua Driver from https://cua.ai/docs/cua-driver.
+2. Give it its two macOS permissions (Accessibility and Screen Recording):
+
+   ```bash
+   cua-driver permissions grant
+   ```
+
+3. Get cq:
+
+   ```bash
+   git clone https://github.com/Ninja-hq/cua-queries && cd cua-queries
+   ```
+
+4. Check it works. This opens a Wikipedia tab in your browser, searches, reads
+   the headings and closes the tab:
+
+   ```bash
+   node src/cli.ts run examples/wikipedia.cq
+   ```
+
+There is nothing to switch on in the browser, and nothing to install in it.
+
+## Your first plan
+
+A plan is a text file ending in `.cq`, one step per line. Save this as
+`first.cq`:
+
+```
+goto "https://news.ycombinator.com/"
+click link "new"
+expect url ~ "/newest"
+read link -> links
+```
+
+Run it:
+
+```bash
+node src/cli.ts run first.cq
+```
+
+You get each step's time, then the text of every link it read.
+
+Add `--slowmo 1000` to pause a second after each step so you can watch, and
+`--keep` to leave the tab open afterwards.
+
+## The steps you can write
+
+You point at things by **what they are** and **what they are called**, the way
+you would describe them aloud: the button called "Save", the link called "new".
+
+| Step | What it does |
+| --- | --- |
+| `goto "<address>"` | Open a page |
+| `click <kind> "<name>"` | Click something |
+| `fill <kind> "<name>" with "<text>"` | Type into a field, replacing what is there |
+| `press Enter` | Press a key (`Enter`, `Tab`, `Escape`, arrows) |
+| `read <kind> ["<name>"] -> <label>` | Collect the text of everything that matches |
+| `expect url ~ "<text>"` | Wait until the address contains the text |
+| `expect title ~ "<text>"` | Wait until the page title contains the text |
+| `expect <kind> "<name>"` | Wait until that thing is on the page |
+| `use <query> [name="value"]` | Run a saved query (see below) |
+
+Kinds you will use most: `link`, `button`, `textbox`, `searchbox`, `checkbox`,
+`tab`, `heading`, `listitem`. Use `any` if you are not sure.
+
+A name matches exactly first, then as part of the name, ignoring capitals.
+Every step waits up to 5 seconds for its target (`--timeout 10000` for longer),
+so you never write a pause. Lines starting with `#` are comments.
+
+## Saved queries and maps
+
+A **query** is a named set of steps you can reuse:
+
+```
+query wiki.search(term):
+  goto "https://en.wikipedia.org/wiki/Main_Page"
+  fill searchbox "Search Wikipedia" with "{term}"
+  press Enter
+```
+
+```
+use wiki.search term="Hedgehog"
+```
+
+A **map** is a file of queries for one site. cq writes one for you by reading
+a page:
+
+```bash
+node src/cli.ts map https://news.ycombinator.com/ -o maps/hn.cq
+```
+
+Every link on the page becomes a `hn.go.<name>` query, every button a
+`hn.click.<name>`, every field a `hn.fill.<name>`. To see them:
+
+```bash
+grep '^query ' maps/hn.cq
+```
+
+Any plan can then use them, because cq loads every file in `maps/`:
+
+```
+use hn.go.new
+expect url ~ "/newest"
+```
+
+A map covers the one page you pointed at. For an app with several screens, map
+each screen's address into its own file. Running a map file on its own does
+nothing; it is a library for plans.
+
+## Sites you sign in to
+
+cq works in your own browser, so if you are signed in, so is cq.
+
+If the site shows a sign-in page, cq says so and waits. Sign in in that tab the
+usual way (password, Google, a code on your phone). cq notices when you are in
+and carries on by itself. It never asks for a password and never types one.
+Passwords are also left out of generated maps.
+
+## When a step fails
+
+cq stops and tells you which line, why, and what was there instead:
+
+```
+line 2: no button "Checkout" within 5000ms
+  at shop.example.com/cart
+  on the page instead: Continue | Apply code | Remove
+```
+
+Usually the name is slightly different. Fix the line and run again. If a site
+changed, regenerate its map. `--json` gives the same report as data.
+
+## Using it with an AI agent
+
+Tell the agent (Claude Code, Codex, Cursor) this, or put it in its
+instructions file:
+
+> For browser tasks, use cq in `<path to cua-queries>`. List the saved queries
+> with `grep '^query ' maps/*.cq`. Write the steps to a `.cq` file and run
+> `node src/cli.ts run <file> --json`. If a step fails, read the report, fix
+> the file and run again. If no map exists for the site, make one with
+> `node src/cli.ts map <address> -o maps/<site>.cq`.
+
+The agent then spends one turn writing the plan instead of one turn per click.
+
+## Staying safe
+
+- A plan acts as you, on every site you are signed in to. Read a plan or map
+  before running it, the way you would read a shell script.
+- Never put a password, card number or other secret in a plan.
+- For anything that spends money, sends a message or deletes something, end
+  the plan before the final button and press it yourself.
+
+## Troubleshooting
+
+| You see | Do this |
+| --- | --- |
+| `Cua Driver is not installed` | Install it from https://cua.ai/docs/cua-driver |
+| `Cua Driver does not have its macOS permissions yet` | Run `cua-driver permissions grant` |
+| `this Cua Driver is too old` | Run `cua-driver update --apply` |
+| `could not tell which browser window it went to` | Make sure a browser window is open and not minimised, then run again |
+| A step cannot find something you can see | Try the kind `any`, or check the exact name in the miss report |
+| It read the wrong page | You switched tabs during the run. cq works in the tab in front; leave it until the run ends |
+| `done: 0/0 steps` | You ran a map file. Run a plan that `use`s its queries instead |
+
+To run without touching your own browser (signed in to nothing, faster, and
+needs no Cua Driver), add `--fresh`.
+
+## What it cannot do yet
+
+- Understand plain English. Something has to write the steps.
+- Fix a plan by itself when a site changes.
+- Map a whole site in one go.
+- Drive apps other than a browser.
+- Work in your own browser on Windows or Linux. `--fresh` should work on Linux; neither is tested.

@@ -1,10 +1,13 @@
+#!/usr/bin/env node
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Browser } from "./cdp.ts";
 import { expand, parse, ParseError, type Query, type Step } from "./lang.ts";
-import { generateMap } from "./mapgen.ts";
+import { findDriver, mapPage, runPlan, waitForSignIn } from "./cua.ts";
+import { generateMap, siteName } from "./mapgen.ts";
 import { Runtime } from "./runtime.ts";
+import { isSignInPage } from "./signin.ts";
 
 const USAGE = `cq - run browser plans without a model in the loop
 
@@ -12,10 +15,16 @@ const USAGE = `cq - run browser plans without a model in the loop
   cq check <plan.cq | ->  parse and expand a plan, print the steps, run nothing
   cq map <url>            crawl a page and emit a map of named queries
 
+By default cq works in the browser you already have open, in a new tab, with
+everything you are signed in to. It goes through Cua Driver and macOS
+accessibility, so there is nothing to switch on in the browser. If a site asks
+you to sign in, cq waits while you do, then carries on. It never types a password.
+
 Options
-  --maps <dir>      directory of .cq maps to load          (default: ./maps)
-  --attach <port>   use a browser already running with --remote-debugging-port
-  --headed          show the browser window                (default: headless)
+  --maps <dir>      directory of .cq maps to load          (default: maps/ next to cq)
+  --keep            leave the tab open when the run ends
+  --fresh           use a separate, hidden, empty browser instead (signed in to nothing)
+  --headed          show the window of a --fresh browser
   --timeout <ms>    how long each step waits for its target (default: 5000)
   --slowmo <ms>     pause after each step, to watch a --headed run
   --json            print the full result as JSON           (run)
@@ -26,8 +35,9 @@ Options
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    maps: { type: "string", default: "maps" },
-    attach: { type: "string" },
+    maps: { type: "string", default: join(import.meta.dirname, "..", "maps") },
+    keep: { type: "boolean", default: false },
+    fresh: { type: "boolean", default: false },
     headed: { type: "boolean", default: false },
     timeout: { type: "string", default: "5000" },
     slowmo: { type: "string", default: "0" },
@@ -57,8 +67,24 @@ function loadPlan(path: string): Step[] {
   return expand(parse(source), loadLibrary(opt.maps));
 }
 
+/** Your own browser through Cua Driver, unless a separate one was asked for. */
+const viaCua = !opt.fresh;
+
+async function signIn(url: string, window: Parameters<typeof waitForSignIn>[0]): Promise<boolean> {
+  console.error(`\nYou are not signed in: the site is showing ${new URL(url).host}.`);
+  console.error("Sign in in that browser tab. I will carry on as soon as you are in (Ctrl+C to stop).");
+  const ok = await waitForSignIn(window);
+  console.error(ok ? "Signed in. Carrying on.\n" : "Gave up waiting after 5 minutes.\n");
+  return ok;
+}
+
+function cuaOptions() {
+  if (!findDriver()) throw new Error("Cua Driver is not installed (https://cua.ai/docs/cua-driver). Or pass --fresh to use a separate browser.");
+  return { timeoutMs: Number(opt.timeout), slowMoMs: Number(opt.slowmo), keep: opt.keep, onSignIn: signIn };
+}
+
 async function withPage<T>(fn: (page: Awaited<ReturnType<Browser["newPage"]>>) => Promise<T>): Promise<T> {
-  const browser = opt.attach ? Browser.attach(Number(opt.attach)) : await Browser.launch({ headless: !opt.headed });
+  const browser = await Browser.launch({ headless: !opt.headed });
   try {
     const page = await browser.newPage();
     try {
@@ -67,7 +93,7 @@ async function withPage<T>(fn: (page: Awaited<ReturnType<Browser["newPage"]>>) =
       await page.close();
     }
   } finally {
-    await browser.close(); // a no-op for an attached browser: we never close what we did not start
+    await browser.close();
   }
 }
 
@@ -88,7 +114,9 @@ async function main(): Promise<number> {
 
   if (command === "run") {
     const steps = loadPlan(target);
-    const result = await withPage(async (page) => {
+    const result = viaCua
+      ? await runPlan(steps, cuaOptions())
+      : await withPage(async (page) => {
       const runtime = new Runtime(page, { timeoutMs: Number(opt.timeout), slowMoMs: Number(opt.slowmo) });
       await runtime.start();
       return runtime.run(steps);
@@ -108,7 +136,13 @@ async function main(): Promise<number> {
   }
 
   if (command === "map") {
-    const map = await withPage((page) => generateMap(page, target, opt.name));
+    const map = viaCua
+      ? await mapPage(target, opt.name ?? siteName(target), cuaOptions())
+      : await withPage((page) => generateMap(page, target, opt.name));
+    const landed = map.match(/^# The site redirected to (\S+);/m)?.[1];
+    if (landed && isSignInPage(landed)) {
+      console.error(`note: this is a map of the sign-in page (${landed}), not of ${target}.` + (viaCua ? "" : " Drop --fresh to use your own signed-in browser."));
+    }
     if (opt.out) {
       writeFileSync(opt.out, map);
       console.log(`wrote ${map.match(/^query /gm)?.length ?? 0} queries to ${opt.out}`);

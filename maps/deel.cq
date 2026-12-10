@@ -1,0 +1,33 @@
+# Map of https://app.deel.com
+# Generated 2026-12-10T16:35:29.508Z by `cq map`. Regenerate when the page changes.
+# The site redirected to https://app.deel.com/login; this maps that page.
+
+query deel.open():
+  goto "https://app.deel.com"
+
+query deel.go.unnamed():
+  goto "https://app.deel.com/login#"
+
+query deel.go.create_account():
+  goto "https://app.deel.com/signup"
+
+query deel.click.en():
+  click button "En"
+
+query deel.click.deel_app():
+  click button "Deel app"
+
+query deel.click.sso():
+  click button "SSO"
+
+query deel.click.google():
+  click button "Google"
+
+query deel.click.log_in():
+  click button "Log in"
+
+query deel.click.learn_more():
+  click button "Learn more"
+
+query deel.fill.email(text):
+  fill textbox "Email" with "{text}"
