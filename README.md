@@ -6,7 +6,8 @@
     <a href="#use-cases">Use cases</a> ·
     <a href="#install">Install</a> ·
     <a href="#how-to-use-it">How to use it</a> ·
-    <a href="GUIDE.md">Guide</a>
+    <a href="GUIDE.md">Guide</a> ·
+    <a href="https://www.npmjs.com/package/@ninja-hq/cq">npm</a>
   </p>
 </div>
 
@@ -78,6 +79,12 @@ cq run -e 'goto "https://en.wikipedia.org/wiki/Hedgehog"' -e 'read heading -> he
 ```
 
 No install needed to try it once: `npx @ninja-hq/cq doctor`.
+
+To install the latest code straight from GitHub instead:
+
+```bash
+npm install -g github:Ninja-hq/cua-queries
+```
 
 ## How to use it
 
