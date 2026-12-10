@@ -21,6 +21,27 @@ result. Do not click through the site step by step when a plan can do it.
    instead. Fix that line and run again. Do not fall back to clicking by hand
    until a corrected plan has failed too.
 
+## Hand over to look, screenshot or upload
+
+cq gets the browser to the right screen fast. It does not look at the page,
+take screenshots or upload files. For those, keep the tab and carry on with
+your normal computer-use tools in the same window:
+
+1. Run the plan with `cq run plan.cq --keep --json`. `--keep` leaves the tab
+   open; without it cq closes the tab when the run ends.
+2. The result has `"window": {"pid": ..., "window_id": ...}`. That is the
+   browser window, with cq's tab in front.
+3. Use that window with your computer-use tools: take a screenshot, judge the
+   UI, attach a file, click things a plan could not know about. With Cua
+   Driver, a screenshot is
+   `get_window_state({pid, window_id, include_accessibility_tree: false, screenshot_out_file: "<path>.png"})`.
+4. Close the tab yourself when you are done.
+
+Typical uses: screenshot a feature that was just built, check a teammate's
+branch in the running app, open a pull request page and then attach images.
+For GitHub actions that `gh` can do (create a PR, comment, review), use `gh`,
+not the browser.
+
 ## Plan language
 
 One step per line. Point at things by kind and visible name.

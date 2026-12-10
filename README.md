@@ -2,171 +2,163 @@
   <h1>cq</h1>
   <p><b>A cache layer for computer use</b></p>
   <p>
-    <a href="GUIDE.md">User guide</a> ·
-    <a href="ARCHITECTURE.md">Architecture</a> ·
-    <a href="skill/cq/SKILL.md">Claude Code skill</a> ·
-    <a href="notes/computer-use.md">Notes</a>
+    <a href="#what-it-is">What it is</a> ·
+    <a href="#use-cases">Use cases</a> ·
+    <a href="#install">Install</a> ·
+    <a href="#how-to-use-it">How to use it</a> ·
+    <a href="GUIDE.md">Guide</a>
   </p>
 </div>
 
-## Introduction
+## What it is
 
-A computer-use agent pays for a model call on every click: look at the page, think, act once, look again. Most of that thinking is the same every time: where the search box is, what the button is called, which link goes where.
+A computer-use agent pays for a model call on every click. Most of that thinking is the same every time: where the search box is, what the button is called, which link goes where.
 
 cq caches it.
 
-- **Map** a site once. cq reads a page and saves every link, button and field as a named query.
-- **Plan** a task in a few lines. The agent writes the whole thing up front instead of deciding one click at a time.
+- **Map** a site once. Every link, button and field on a page becomes a named query.
+- **Plan** a task in a few lines, written once instead of decided click by click.
 - **Run** it in the browser you already have open, signed in as you, with no model in the loop.
 
-When the page is not what the plan expected, that is a cache miss. cq stops, says what was on the page instead, and the agent takes over the normal way.
+If the page is not what the plan expected, cq stops and says what was there instead. The agent takes over the normal way.
 
 ```
 goto "https://en.wikipedia.org/wiki/Main_Page"
 fill searchbox "Search Wikipedia" with "Hedgehog"
 press Enter
-expect title ~ "Hedgehog - Wikipedia"
 read heading -> headings
 ```
 
-This plan runs in about **6 seconds** in your own browser against live Wikipedia. A step-by-step agent took **22**.
+About **6 seconds** in your own browser. A step-by-step agent took **22**.
 
-> Early prototype. macOS only, tested with Brave. Expect rough edges.
+> Early prototype. macOS only, tested with Brave.
 
-## Get started
+## Use cases
 
-You need a Mac, Node 22.18 or newer, a Chromium browser (Brave, Chrome, Edge), and [Cua Driver](https://cua.ai/docs/cua-driver) with its permissions granted (`cua-driver permissions grant`). There is nothing to build.
+cq does the trip to the right screen. Your agent's normal computer-use tools do the looking.
+
+| You want to | cq does | Your agent then |
+| --- | --- | --- |
+| **Screenshot a feature you just built** | Opens the app and goes to the screen, in one call | Takes the screenshot |
+| **Check a teammate's branch** | Gets to the changed screen | Looks at it and judges if it works |
+| **Attach screenshots to a pull request** | Opens the pull request page | Uploads the images |
+| **Repeat a fixed flow** (post an update, fill the same form) | Runs the whole flow | Reads the result |
+| **Pull text off a page** | Navigates and reads it | Uses the text |
+
+Not a fit: tasks on a site you will visit once, and anything a command-line tool already does (use `gh` to create a pull request or comment, not a browser).
+
+## Install
+
+You need a Mac, Node 22.18+, a Chromium browser (Brave, Chrome, Edge) and [Cua Driver](https://cua.ai/docs/cua-driver).
+
+```bash
+cua-driver permissions grant
+```
 
 ```bash
 git clone https://github.com/Ninja-hq/cua-queries && cd cua-queries
 ```
 
 ```bash
-node src/cli.ts run examples/wikipedia.cq
-```
-
-Map a page, then see the queries it found:
-
-```bash
-node src/cli.ts map https://news.ycombinator.com/ -o maps/hn.cq
-```
-
-No Cua Driver? Add `--fresh` to run in a separate, hidden, empty browser instead. The [user guide](GUIDE.md) covers everything else.
-
-## Use it from a coding agent
-
-cq is built to be driven by an agent. For Claude Code, link the command and the skill once:
-
-```bash
 ln -s "$PWD/src/cli.ts" ~/.local/bin/cq
 ```
+
+Check it works:
+
+```bash
+cq run examples/wikipedia.cq
+```
+
+## How to use it
+
+### With Claude Code
+
+Link the skill once:
 
 ```bash
 ln -s "$PWD/skill/cq" ~/.claude/skills/cq
 ```
 
-Then, in a new session, in any project:
+Then, in a new session in any project:
 
 ```text
-Use cq to get the top 5 story titles from Hacker News.
+Use cq to open my app at localhost:3000, go to Settings, and screenshot it.
 ```
 
-For other agents, paste the instructions from [skill/cq/SKILL.md](skill/cq/SKILL.md) into their rules file.
+### With another agent (T3 Code, OpenCode, Codex, Cursor)
 
-## How it compares
+Paste the contents of [skill/cq/SKILL.md](skill/cq/SKILL.md) into the agent's rules file (`AGENTS.md` or its equivalent). It tells the agent when to use cq, the plan language, and how to hand over to its own computer-use tools.
 
-| | Normal computer use | cq |
-| --- | --- | --- |
-| **Model calls for a 5-step task** | About 5 to 10 | 1 to write the plan, 1 to read the result |
-| **Time per step** | 2 to 4 s, mostly the model thinking | 0.2 to 0.7 s |
-| **Fixed cost per run** | None | About 4 s to open the tab |
-| **Repeat runs** | Same cost every time | Same plan, seconds, no thinking |
-| **Unknown site** | Just works | Needs a map first |
-| **Surprises on the page** | Adapts on the next step | Stops and reports |
-| **Works on** | Anything on screen | Web pages in a Chromium browser on macOS |
+### With Cua Driver directly
 
-They work together: cq for the known path, normal computer use when a plan misses. Only the cq timings and the Wikipedia comparison are measured; the other figures for normal computer use are typical values.
+Run a plan and keep the tab open:
 
-## What's included
+```bash
+cq run plan.cq --keep --json
+```
 
-| Cache idea | In cq | State |
-| --- | --- | --- |
-| **What is cached** | What is on a page and how to reach it, as a map of queries | Built |
-| **Hit** | The plan runs with no model call per step | Built |
-| **Miss** | The failed line, why, and what was on the page instead | Built |
-| **Fill** | `cq map <address>` reads a page into queries | Built, one page at a time |
-| **Your own browser** | Runs in the browser you have open, through Cua Driver and macOS accessibility. Nothing to switch on. | Built |
-| **Sign-in** | Waits while you sign in, then carries on. Never types or maps a password. | Built |
-| **Write-back** | Saving a task the agent solved the slow way as a query | Not built |
-| **Invalidation** | Noticing a site changed and refreshing its map | Not built ([design](TODO.md)) |
-| **Whole-site maps** | Crawling beyond the one page you point at | Not built |
-| **Native apps** | Cua Driver can drive any Mac app the same way; cq only sends browser plans | Not built |
+The result names the browser window:
+
+```json
+{ "ok": true, "window": { "pid": 1086, "window_id": 157 } }
+```
+
+Pass that to any Cua Driver tool, for example a screenshot:
+
+```bash
+cua-driver call get_window_state '{"pid":1086,"window_id":157,"include_accessibility_tree":false,"screenshot_out_file":"/tmp/shot.png"}'
+```
+
+### By hand
+
+```bash
+cq map https://news.ycombinator.com/ -o maps/hn.cq
+```
+
+```bash
+cq run examples/hackernews-map.cq
+```
+
+Add `--fresh` to run in a separate, hidden browser that needs no Cua Driver.
 
 ## The language
 
-One step per line. You point at things by what they are and what they are called, the same role and name a screen reader sees, so a plan survives CSS and layout changes.
-
 | Step | Meaning |
 | --- | --- |
-| `goto "<url>"` | Open a page. |
-| `click <role> "<name>"` | Click an element. |
-| `fill <role> "<name>" with "<text>"` | Replace a field's contents. |
-| `press <key>` | `Enter`, `Tab`, `Escape`, arrows, or a single character. |
-| `read <role> ["<name>"] -> <var>` | Collect the text of every match. |
-| `expect url ~ "<text>"` / `expect title ~ "<text>"` | Wait until the address or title contains the text. |
-| `expect <role> "<name>"` | Wait until the element exists. |
-| `use <query> [param="value" ...]` | Run a saved query. |
+| `goto "<url>"` | Open a page |
+| `click <role> "<name>"` | Click an element |
+| `fill <role> "<name>" with "<text>"` | Replace a field's contents |
+| `press <key>` | `Enter`, `Tab`, `Escape`, arrows |
+| `read <role> ["<name>"] -> <var>` | Collect the text of every match |
+| `expect url ~ "<text>"` | Wait until the address contains the text |
+| `expect <role> "<name>"` | Wait until the element exists |
+| `use <query> [param="value"]` | Run a saved query |
 
-Every step waits for its target (5 seconds by default), so there are no sleeps. A name matches exactly first, then as a substring, ignoring case.
+Roles: `link`, `button`, `textbox`, `searchbox`, `checkbox`, `tab`, `heading`, `listitem`, `any`. Every step waits for its target, so there are no sleeps. Full details in the [guide](GUIDE.md).
 
-A **query** is a named block of steps, and a **map** is a file of them for one site. Every `.cq` file in `maps/` is loaded automatically:
+## What's built
 
-```
-query wiki.search(term):
-  goto "https://en.wikipedia.org/wiki/Main_Page"
-  fill searchbox "Search Wikipedia" with "{term}"
-  press Enter
-```
-
-```
-use wiki.search term="Hedgehog"
-```
-
-## When a step misses
-
-The run stops and reports what an agent needs to fix the plan. `--json` gives the same thing as data.
-
-```
-line 2: no button "Checkout" within 5000ms
-  at shop.example.com/cart
-  on the page instead: Continue | Apply code | Remove
-```
+| | State |
+| --- | --- |
+| **Maps**: read a page into named queries | Built, one page at a time |
+| **Plans**: run with no model call per step | Built |
+| **Miss report**: the failed line and what was on the page instead | Built |
+| **Your own browser**: nothing to switch on | Built |
+| **Sign-in**: waits for you, never types a password | Built |
+| **Write-back**: save a task the agent solved the slow way | Not built |
+| **Invalidation**: notice a site changed and refresh its map | Not built ([design](TODO.md)) |
+| **Whole-site maps** | Not built |
 
 ## Staying safe
 
-A plan acts as you, on every site your browser is signed in to. Read a plan or map before running it, never put a password in one, and end a plan before any step that pays, sends or deletes.
+A plan acts as you on every site your browser is signed in to. Read a plan or map before running it, never put a password in one, and end a plan before any step that pays, sends or deletes.
 
 ## Learn more
 
-- [User guide](GUIDE.md): setup, every step, maps, troubleshooting
-- [Architecture](ARCHITECTURE.md): how the pieces fit, written for a front-end engineer
-- [How computer-use agents work](notes/computer-use.md)
-- [Memory, orchestration and verification](notes/memory-and-orchestration.md): what else exists and where this idea stands
+- [User guide](GUIDE.md): every step, maps, sign-in, troubleshooting
+- [Architecture](ARCHITECTURE.md): how the pieces fit
+- [Notes](notes/computer-use.md): how computer-use agents work, and [what else exists](notes/memory-and-orchestration.md)
 
-## Development
-
-```bash
-npm install && npm test
-```
-
-`npm install` is only for the type checker. The tests run in a separate hidden browser, not yours.
-
-| File | Purpose |
-| --- | --- |
-| `src/lang.ts` | Parser, and `expand`, which inlines `use` into a flat step list |
-| `src/cua.ts`, `src/cua-script.js` | Default backend: runs the plan in your browser through Cua Driver |
-| `src/runtime.ts`, `src/cdp.ts` | `--fresh` backend: a hidden browser over the DevTools Protocol |
-| `src/mapgen.ts` | Generates a map from a page |
-| `src/cli.ts` | `cq run`, `cq check`, `cq map` |
+Develop with `npm install && npm test`. The tests run in a separate hidden browser, not yours.
 
 <p align="right"><a href="#top">Back to top</a></p>
