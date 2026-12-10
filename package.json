@@ -1,6 +1,6 @@
 {
   "name": "@ninja-hq/cq",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "A cache layer for computer use: saved per-site queries let an agent run a whole browser task in one shot instead of one model call per click",
   "type": "module",
   "engines": {

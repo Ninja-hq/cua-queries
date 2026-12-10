@@ -9,6 +9,17 @@ description: Run a browser task as one batch instead of click by click. Use for 
 already has open, signed in as them. Write the steps once, run them, read the
 result. Do not click through the site step by step when a plan can do it.
 
+## Setup
+
+`cq` is the npm package `@ninja-hq/cq` (macOS, Node 22.18+, needs Cua Driver).
+Check it once per session with `cq doctor`, which prints what is ready and the
+exact command for anything that is not.
+
+- `cq: command not found`: ask the user to run `npm install -g @ninja-hq/cq`,
+  then `cq doctor`. Do not install it yourself.
+- `cq doctor` reports a problem: tell the user the fix it printed. Do not
+  work around it.
+
 ## Loop
 
 Two commands is the normal case. Do not look for cq's files or read its help.
@@ -38,9 +49,9 @@ Make plans short:
   Pick what you need from the list.
 - No map for an app you will use again, such as the user's own app on
   localhost? Map it once: `cq map <address> --name <app>`. That follows the
-  app's links and saves every page, a file per page, where `cq queries` finds
-  it. It only navigates; it clicks nothing. Re-run it when the app's UI changed
-  and a saved query misses.
+  app's links and saves every page under `~/.cq/maps/<app>/`, where
+  `cq queries` finds it. It only navigates; it clicks nothing. Re-run it when
+  the app's UI changed and a saved query misses.
 
 ## Hand over to look, screenshot or upload
 
@@ -75,8 +86,9 @@ press Enter
 expect url ~ "/results"
 expect heading "Results"
 read listitem -> items
-use site.go.docs
-use wiki.search term="Hedgehog"
+use myapp.go.settings
+use myapp.settings.fill.display_name text="Ada"
+use myapp.settings.click.save
 ```
 
 Kinds: `link button textbox searchbox checkbox tab heading listitem any`.
@@ -86,8 +98,6 @@ for its target (5 s; `--timeout <ms>` to change), so never add pauses.
 
 ## Rules
 
-- If `cq` is not found or cannot reach the browser, run `cq doctor` and tell
-  the user what it says to fix. Do not try to install things yourself.
 - If the site shows a sign-in page, cq waits for the user to sign in. Tell the
   user to sign in in that tab. Never put a password or other secret in a plan.
 - Stop the plan before any step that pays, sends, posts or deletes, and ask

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.2
+
+- **Skill**: now says how to get cq (`npm install -g @ninja-hq/cq`) and to check the setup with `cq doctor`, so the skill file works when shared by itself. Examples use the `app.page.kind.thing` names that `cq map` generates.
+
 ## 0.0.1
 
 First release.
