@@ -1,5 +1,5 @@
 // Runs INSIDE Cua Driver's `run_script` sandbox, not in Node: the only API is `cua`.
-// cua.ts prepends `const PLAN = {...};` and sends the whole file as one driver call,
+// driver.ts prepends `const PLAN = {...};` and sends the whole file as one driver call,
 // so a whole plan executes with no model and no round trip between steps.
 //
 // It reads and acts through the operating system's accessibility tree, the same
@@ -249,7 +249,18 @@ if (win) app = await cua.getApp({ pid: win.pid, windowId: win.window_id });
 
 const result = { ok: true, ms: 0, steps: [], vars };
 const began = Date.now();
-for (const step of PLAN.steps) {
+// Carrying on in a tab left open earlier: only if it still shows the page it was left on.
+// Otherwise the person has moved on in it, and it is no longer ours to act in or close.
+let movedOn = false;
+if (PLAN.expectUrl != null && app) {
+  const now = await currentUrl().catch(() => "");
+  if (bare(now) !== bare(PLAN.expectUrl)) {
+    movedOn = true;
+    result.ok = false;
+    result.error = { line: 0, step: "", reason: `the tab is no longer on ${PLAN.expectUrl}; run the plan again from the start`, candidates: [], url: now };
+  }
+}
+for (const step of movedOn ? [] : PLAN.steps) {
   const t0 = Date.now();
   try {
     note = null;
@@ -259,7 +270,7 @@ for (const step of PLAN.steps) {
   } catch (e) {
     result.steps.push({ line: step.line, text: step.src, ms: Date.now() - t0, ok: false });
     result.ok = false;
-    result.error = { line: step.line, step: step.src, reason: String(e.message ?? e), candidates: e.candidates ?? [], url: await currentUrl().catch(() => "") };
+    result.error = { line: step.line, step: step.src, reason: String(e.message ?? e), candidates: e.candidates ?? [], url: await currentUrl().catch(() => ""), ...(step.from ? { from: step.from } : {}) };
     break;
   }
 }
@@ -274,7 +285,7 @@ result.ms = Date.now() - began;
 result.window = win;
 result.openedTab = openedTab;
 if (!result.url) result.url = await currentUrl().catch(() => "");
-if (PLAN.close && openedTab && app) {
+if (PLAN.close && openedTab && app && !movedOn && !(PLAN.keepOnMiss && !result.ok)) {
   // Close our tab, but only if it is still the one in front: never somebody else's.
   const els = await read("AXRadioButton|close|address").catch(() => []);
   const tab = els.find((e) => e.subrole === "AXTabButton" && (e.selected || String(e.value) === "1"));

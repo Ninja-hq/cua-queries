@@ -59,8 +59,8 @@ export function driverCall(tool: string, input: unknown): Promise<any> {
   });
 }
 
-async function runOnce(steps: Step[], { timeoutMs = 5000, slowMoMs = 0, window = null, snapshot = false, openedTab = false, close = false }: CuaOptions): Promise<CuaResult> {
-  const plan = { steps, timeoutMs, slowMoMs, window, snapshot, openedTab, close, browsers: BROWSERS };
+export async function runOnce(steps: Step[], { timeoutMs = 5000, slowMoMs = 0, window = null, snapshot = false, openedTab = false, close = false, keepOnMiss = false, expectUrl }: CuaOptions): Promise<CuaResult> {
+  const plan = { steps, timeoutMs, slowMoMs, window, snapshot, openedTab, close, keepOnMiss, expectUrl, browsers: BROWSERS };
   const answer = await driverCall("run_script", {
     script: `const PLAN = ${JSON.stringify(plan)};\n${SCRIPT}`,
     session: "cq",
@@ -106,7 +106,9 @@ export async function runPlan(steps: Step[], options: CuaOptions = {}): Promise<
   const carryOn = { ...options, window: first.window, openedTab: first.openedTab, close };
   const stuck = first.error ? isSignInPage(withScheme(first.error.url)) : options.snapshot && isSignInPage(withScheme(first.url));
   if (!stuck || !first.window || !(await options.onSignIn(withScheme(first.error?.url ?? first.url), first.window))) {
-    if (close && first.window) await runOnce([], carryOn).catch(() => {});
+    // A plain miss leaves the tab for `cq fix`; a sign-in page nobody signed in to does not.
+    const leave = options.keepOnMiss && first.error && !stuck;
+    if (close && first.window && !leave) await runOnce([], { ...carryOn, keepOnMiss: false }).catch(() => {});
     return first;
   }
   let from = first.error ? first.steps.length - 1 : steps.length - 1;

@@ -157,8 +157,23 @@ line 2: no button "Checkout" within 5000ms
   on the page instead: Continue | Apply code | Remove
 ```
 
-Usually the name is slightly different. Fix the line and run again. If a site
-changed, regenerate its map. `--json` gives the same report as data.
+Usually the name is slightly different. The tab stays open on that page, so
+give a replacement for that one step and cq carries on from there:
+
+```
+cq fix -e 'click button "Check out"'
+```
+
+cq runs the replacement and then the rest of the plan in the same tab. The
+steps that already passed are not repeated. You can fix up to three steps in
+one run, within ten minutes of the miss.
+
+If the failed step came from a saved query, the report names the map file and
+line, and a fix that lets the plan finish is written into that line, so the next
+run does not miss. A saved fix must keep the same kind of action; it cannot add
+a `goto`, call another query, or change the text that is typed. If a site
+changed a lot, regenerate its map with `cq map`. `--json` gives the same report
+as data.
 
 ## Using it with an AI agent
 
@@ -167,8 +182,8 @@ instructions file:
 
 > For browser tasks, use the `cq` command. List the saved queries
 > with `cq queries`. Run the steps in one command, one `-e` per
-> step: `cq run --json -e '<step>' -e '<step>'`. If a step fails, read the report, fix
-> the file and run again. If no map exists for the site, make one with
+> step: `cq run --json -e '<step>' -e '<step>'`. If a step fails, read the report and
+> send a replacement for that step with `cq fix --json -e '<step>'`. If no map exists for the site, make one with
 > `cq map <address> --name <site>`.
 
 The agent then spends one turn writing the plan instead of one turn per click.

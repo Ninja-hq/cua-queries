@@ -35,9 +35,19 @@ Two commands is the normal case. Do not look for cq's files or read its help.
    ```
 
    A long plan can go in a file instead: `cq run plan.cq --json`.
-3. If a step fails, the result says which line, why, and what was on the page
-   instead. Fix that step and run again. Do not fall back to clicking by hand
-   until a corrected plan has failed too.
+3. If a step fails, the result says which step, why, and what was on the page
+   instead (`candidates`). The tab stays open on that page. Give a replacement
+   for that one step; cq runs it and then the rest of the plan in the same tab:
+
+   ```
+   cq fix --json -e 'click link "Pull requests"'
+   ```
+
+   Do not run the whole plan again: the steps that passed would repeat. When
+   the step came from a saved query, a fix that completes is saved into the
+   map, so keep it the same action under the name the page shows now. Do not
+   edit map files yourself, and do not fall back to clicking by hand until a
+   fix has failed too.
 
 Make plans short:
 

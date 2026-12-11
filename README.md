@@ -1,90 +1,43 @@
 <div align="center" id="top">
   <h1>cq</h1>
-  <p><b>A cache layer for computer use</b></p>
+  <p><b>A cache layer for computer use: fewer model calls, fewer tokens, faster runs.</b></p>
   <p>
-    <a href="#what-it-is">What it is</a> ·
-    <a href="#use-cases">Use cases</a> ·
     <a href="#install">Install</a> ·
-    <a href="#how-to-use-it">How to use it</a> ·
+    <a href="#use-it">Use it</a> ·
+    <a href="#what-cq-does">What cq does</a> ·
+    <a href="#benchmarks">Benchmarks</a> ·
+    <a href="#how-it-works">How it works</a> ·
+    <a href="#where-cq-stores-things">Storage</a> ·
     <a href="GUIDE.md">Guide</a> ·
     <a href="https://www.npmjs.com/package/@ninja-hq/cq">npm</a>
   </p>
 </div>
 
-## What it is
-
-A computer-use agent pays for a model call on every click. Most of that thinking is the same every time: where the search box is, what the button is called, which link goes where.
-
-cq caches it.
-
-- **Map** an app once. cq follows its links and saves every page: each link, button and field becomes a named query.
-- **Plan** a task in a few lines, written once instead of decided click by click.
-- **Run** it in the browser you already have open, signed in as you, with no model in the loop.
-
-If the page is not what the plan expected, cq stops and says what was there instead. The agent takes over the normal way.
-
-```
-goto "https://en.wikipedia.org/wiki/Main_Page"
-fill searchbox "Search Wikipedia" with "Hedgehog"
-press Enter
-read heading -> headings
-```
-
-The plan runs in about **6 seconds** in your own browser, with one model call instead of one per step.
-
 > Early prototype. macOS only, tested with Brave.
-
-## Use cases
-
-cq does the trip to the right screen. Your agent's normal computer-use tools do the looking.
-
-| You want to | cq does | Your agent then |
-| --- | --- | --- |
-| **Screenshot a feature you just built** | Opens the app and goes to the screen, in one call | Takes the screenshot |
-| **Check a teammate's branch** | Gets to the changed screen | Looks at it and judges if it works |
-| **Attach screenshots to a pull request** | Opens the pull request page | Uploads the images |
-| **Repeat a fixed flow** (post an update, fill the same form) | Runs the whole flow | Reads the result |
-| **Pull text off a page** | Navigates and reads it | Uses the text |
-
-Not a fit: tasks on a site you will visit once, and anything a command-line tool already does (use `gh` to create a pull request or comment, not a browser).
-
-## Benchmark
-
-The same task done by Claude Code two ways, in a real signed-in browser. Both use Cua Driver to control the browser; the only difference is cq on top.
-
-| Task | Cua Driver alone (one step at a time) | Cua Driver + cq (whole plan at once) |
-| --- | --- | --- |
-| **GitHub**: 5 latest open PRs | 32 s · 11 turns · $0.98 | **16 s · 4 turns · $0.38** |
-| **YouTube**: search, first 3 results | 33 s · 11 turns · $0.74 | **17 s · 4 turns · $0.37** |
-| **GitHub**: issues, then releases | 42 s · 12 turns · $0.87 | **32 s · 5 turns · $0.43** |
-
-Same correct answers both ways. One trial each, against a strong baseline; see [bench/](bench/README.md) for the method and caveats.
 
 ## Install
 
-You need a Mac, Node 22.18+, a Chromium browser (Brave, Chrome, Edge) and [Cua Driver](https://cua.ai/docs/cua-driver).
+**1. Install Cua Driver.** cq does not control the browser itself; [Cua Driver](https://cua.ai/docs/cua-driver) does. Follow its install guide first.
+
+**2. Install cq.** You also need a Mac, Node 22.18+ and a Chromium browser (Brave, Chrome, Edge).
 
 ```bash
 npm install -g @ninja-hq/cq
 ```
 
+**3. Check the setup.** `cq doctor` says what is ready and prints the exact command for anything that is missing.
+
 ```bash
 cq doctor
 ```
 
-`cq doctor` checks your setup and tells you exactly what to run if something is missing. Then try it:
+## Use it
 
-```bash
-cq run -e 'goto "https://en.wikipedia.org/wiki/Hedgehog"' -e 'read heading -> headings'
-```
+### Through your coding agent
 
-No install needed to try it once: `npx @ninja-hq/cq doctor`.
+This is the normal way: the agent writes the plan, cq runs it.
 
-## How to use it
-
-### With Claude Code
-
-Add the skill once:
+**Claude Code.** Add the skill once:
 
 ```bash
 cq skill install
@@ -96,37 +49,23 @@ Then, in a new session in any project:
 Use cq to open my app at localhost:3000, go to Settings, and screenshot it.
 ```
 
-### With another agent (T3 Code, OpenCode, Codex, Cursor)
-
-Run `cq skill show` and paste the output into the agent's rules file (`AGENTS.md` or its equivalent). It tells the agent when to use cq, the plan language, and how to hand over to its own computer-use tools.
-
-### With Cua Driver directly
-
-Run a plan and keep the tab open:
+**Codex, T3 Code, OpenCode, Cursor.** Print the skill and paste it into the agent's rules file (`AGENTS.md` or its equivalent):
 
 ```bash
-cq run plan.cq --keep --json
+cq skill show
 ```
 
-The result names the browser window:
+It tells the agent when to use cq, the plan language, and how to hand over to its own computer-use tools.
 
-```json
-{ "ok": true, "window": { "pid": 1086, "window_id": 157 } }
-```
+### Directly
 
-Pass that to any Cua Driver tool, for example a screenshot:
+Run a plan yourself, one `-e` per step:
 
 ```bash
-cua-driver call get_window_state '{"pid":1086,"window_id":157,"include_accessibility_tree":false,"screenshot_out_file":"/tmp/shot.png"}'
+cq run -e 'goto "https://en.wikipedia.org/wiki/Hedgehog"' -e 'read heading -> headings'
 ```
 
-### By hand
-
-```bash
-cq run -e 'goto "https://github.com/trycua/cua/pulls"' -e 'read link -> links'
-```
-
-Map a whole app, then see its pages and what is on one:
+Map an app once, then list what was saved:
 
 ```bash
 cq map http://localhost:3000 --name myapp
@@ -136,51 +75,110 @@ cq map http://localhost:3000 --name myapp
 cq queries myapp
 ```
 
-```bash
-cq queries myapp.settings
+To try it once without installing: `npx @ninja-hq/cq doctor`. Every step, flag and the map format are in the [guide](GUIDE.md).
+
+## What cq does
+
+A computer-use agent pays for a model call on every click, and most of that thinking is the same every time. cq lets the agent write the whole task once as a short plan, then runs every step in one call, in the browser you already have open and signed in, with no model in the loop.
+
+```
+goto "https://en.wikipedia.org/wiki/Main_Page"
+fill searchbox "Search Wikipedia" with "Hedgehog"
+press Enter
+read heading -> headings
 ```
 
-Add `--fresh` to run in a separate, hidden browser that needs no Cua Driver.
+An app you use often can be **mapped** once: cq follows its links and saves each page's links, buttons and fields as named queries, so later plans reuse them instead of working the page out again.
 
-## How a map is stored
+### When a step misses
 
-Maps live in `~/.cq/maps`, one folder per app, one file per page:
+Sites change, so a saved step can stop matching. cq does not guess:
+
+1. **It stops and reports.** The result names the failed step, the map file and line it came from, and what was on the page instead. The tab stays open on that page.
+2. **The agent fixes one step.** It sends a replacement for that step only. cq runs it, then the rest of the plan, in the same tab; the steps that already passed are not repeated.
+
+   ```bash
+   cq fix --json -e 'click link "Pull requests"'
+   ```
+
+3. **The map repairs itself.** If the failed step came from a saved query and the fix completes, cq writes the fix back into the map, so the next run does not miss.
+
+A fix is only saved when it keeps the same kind of action as the line it replaces; it cannot add a `goto`, change the text being typed, or pull in another query. A run allows three fixes, within ten minutes of the miss.
+
+## Benchmarks
+
+The same task done by headless Claude Code, in a real signed-in Brave on macOS. Every pair gave the same correct answers. One trial per cell, so read the direction as solid and the exact figures as rough. Method and caveats are in [bench/](bench/README.md).
+
+### Against Claude Code's own browser tool
+
+Claude in Chrome (`claude --chrome`), deciding one step at a time, against cq running the whole plan at once.
+
+| Task | Claude in Chrome | cq |
+| --- | --- | --- |
+| **GitHub**: 5 latest commits | 19.5 s · 6 turns · 321k tokens · $0.73 | **13.4 s · 4 turns · 183k tokens · $0.40** |
+| **X**: search, first 3 authors | 22.6 s · 6 turns · 400k tokens · $0.77 | **15.2 s · 5 turns · 249k tokens · $0.40** |
+| **LinkedIn**: post search, first 3 authors | 21.9 s · 6 turns · 401k tokens · $0.78 | **16.7 s · 5 turns · 247k tokens · $0.41** |
+
+About **1.3x to 1.5x faster**, **40% fewer input tokens**, a little over **half the cost**.
+
+### Against Cua Driver alone
+
+Both control the browser through Cua Driver; the only difference is cq on top.
+
+| Task | Cua Driver alone | Cua Driver + cq |
+| --- | --- | --- |
+| **GitHub**: 5 latest open PRs | 32.4 s · 11 turns · 911k tokens · $0.98 | **16.0 s · 4 turns · 182k tokens · $0.38** |
+| **YouTube**: search, first 3 results | 32.8 s · 11 turns · 841k tokens · $0.74 | **16.9 s · 4 turns · 182k tokens · $0.37** |
+| **GitHub**: issues, then releases | 41.8 s · 12 turns · 972k tokens · $0.87 | **32.2 s · 5 turns · 249k tokens · $0.43** |
+
+About **1.3x to 2x faster**, **4x fewer input tokens**, about **half the cost**.
+
+### After a miss
+
+A saved query with a link name the site no longer uses, run twice in a row.
+
+| | First run (hits the miss) | Second run |
+| --- | --- | --- |
+| Without `cq fix` | 44.2 s · 8 turns · 431k tokens | 42.4 s · 8 turns · 432k tokens (misses again) |
+| With `cq fix` | 40.8 s · 8 turns · 433k tokens | **27.0 s · 7 turns · 358k tokens** (map repaired) |
+
+Recovering from the miss costs the same either way. The gain is that it does not come back: the second run was about 15 s faster.
+
+## How it works
+
+Four pieces, top to bottom:
+
+1. **Your coding agent** (Claude Code, Codex, T3 Code) decides what to do and writes the steps as text: `goto`, `click`, `fill`, `read`.
+2. **cq** reads that text. If a step says `use myapp.go.settings`, cq replaces it with the saved steps from your map. Then it packs all the steps into one script.
+3. **Cua Driver** runs that script. It finds each button, link and field by its role and name through macOS accessibility, and clicks or types.
+4. **Your browser** does the work in a new tab, already signed in as you. Nothing is installed in the browser.
+
+The model is called once, to write the steps. It is not called again while they run. cq sends back one result: the text it read, or the step that failed and what was on the page instead.
+
+Add `--fresh` to skip Cua Driver and your own browser: cq then starts a separate hidden browser that is signed in to nothing.
+
+## Where cq stores things
+
+Everything is a plain text file on your own computer. cq has no server and no account, and uploads nothing.
+
+| What | Where | Written by |
+| --- | --- | --- |
+| **Maps** (saved steps for each app) | `~/.cq/maps/<app>/` | `cq map`, and `cq fix` when it repairs a step |
+| **Last failed run** (so `cq fix` can carry on) | `~/.cq/miss.json` | `cq run`; deleted when the fix finishes |
+| **Claude Code skill** | `~/.claude/skills/cq/` | `cq skill install` |
+
+A map is one folder per app with one file per page:
 
 ```
 ~/.cq/maps/myapp/
-  _site.cq       myapp.open, myapp.go.<page> for every page, and what every page shares (header, sidebar)
-  home.cq        myapp.home.click.*, myapp.home.fill.*
-  settings.cq    myapp.settings.click.*, myapp.settings.fill.*
+  _site.cq       open the app, go to each page, and what every page shares (header, sidebar)
+  home.cq        the links, buttons and fields only the home page has
+  settings.cq    the links, buttons and fields only the settings page has
 ```
 
-A page's file holds only what that page has, so an agent reads one small file, and re-mapping after a UI change touches only what changed. Pages that differ only by an id (`/users/42`, `/users/97`) are mapped once.
+Open any of these files in a text editor; they are written in the same step language as a plan. To keep maps somewhere else, for example inside a project so a team shares them through git, set `CQ_MAPS` to that folder or pass `--maps <folder>`.
 
-## The language
-
-| Step | Meaning |
-| --- | --- |
-| `goto "<url>"` | Open a page |
-| `click <role> "<name>"` | Click an element |
-| `fill <role> "<name>" with "<text>"` | Replace a field's contents |
-| `press <key>` | `Enter`, `Tab`, `Escape`, arrows |
-| `read <role> ["<name>"] -> <var>` | Collect the text of every match |
-| `expect url ~ "<text>"` | Wait until the address contains the text |
-| `expect <role> "<name>"` | Wait until the element exists |
-| `use <query> [param="value"]` | Run a saved query |
-
-Roles: `link`, `button`, `textbox`, `searchbox`, `checkbox`, `tab`, `heading`, `listitem`, `any`. Every step waits for its target, so there are no sleeps. Full details in the [guide](GUIDE.md).
-
-## What's built
-
-| | State |
-| --- | --- |
-| **Maps**: follow an app's links and save every page as named queries | Built (links only; screens behind a click are not found) |
-| **Plans**: run with no model call per step | Built |
-| **Miss report**: the failed line and what was on the page instead | Built |
-| **Your own browser**: nothing to switch on | Built |
-| **Sign-in**: waits for you, never types a password | Built |
-| **Write-back**: save a task the agent solved the slow way | Not built |
-| **Invalidation**: notice a site changed and refresh its map | Not built ([design](TODO.md)) |
+A map holds page addresses and the names of links and buttons, never passwords or cookies. A map of a private app still shows what that app's pages are called, so look before you share one.
 
 ## Staying safe
 
@@ -190,6 +188,7 @@ A plan acts as you on every site your browser is signed in to. Read a plan or ma
 
 - [User guide](GUIDE.md): every step, maps, sign-in, troubleshooting
 - [Architecture](ARCHITECTURE.md): how the pieces fit
+- [Changelog](CHANGELOG.md)
 
 To work on cq itself, clone the repo and run `npm install && npm test`; `node src/cli.ts` runs it from source. The tests use a separate hidden browser, not yours.
 

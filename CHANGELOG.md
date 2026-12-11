@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.3
+
+- **`cq fix`**: when a step misses, the tab stays open and `cq fix -e '<step>'` runs a replacement for that step and then the rest of the plan in the same tab, so steps that passed are not repeated.
+- **Maps repair themselves**: a miss in a saved query names the map file and line. A fix that lets the whole plan complete is written into that line, so the next run does not miss. A saved fix cannot add a `goto`, change typed text, or change the variable a `read` writes.
+- **`--window <pid>:<window_id>`** (or `CQ_WINDOW`): run in the front tab of a browser window you name instead of a new tab.
+- **README**: reordered to install, use, what cq does, benchmarks; adds how it works and where files are stored. Benchmarks now include Claude in Chrome and a stale-map run.
+- **Source layout**: the Cua Driver engine is in `src/cua/`, the `--fresh` engine in `src/headless/`.
+- cq no longer uses the copy of Cua Driver inside Cua Spaces; it needs the Cua Driver app.
+
 ## 0.0.2
 
 - **Skill**: now says how to get cq (`npm install -g @ninja-hq/cq`) and to check the setup with `cq doctor`, so the skill file works when shared by itself. Examples use the `app.page.kind.thing` names that `cq map` generates.

@@ -1,0 +1,58 @@
+[
+  {
+    "variant": "before",
+    "run": 1,
+    "task": "stale-map",
+    "mode": "cq",
+    "seconds": 44.2,
+    "turns": 8,
+    "cost_usd": 0.4548,
+    "input_tokens": 430994,
+    "output_tokens": 1015,
+    "is_error": false,
+    "answer": "The 3 most recent runs on the trycua/cua Actions page:\n\n1. CI: Close fork PRs that change CI (main)\n2. Alerts: Workflow failures (main)\n3. CI: conflict alert (main)\n\nThe saved query for the Actions page is out of date: it looks for a link called \"Workflows\", which isn't on the page any more. I clicked the \"Actions\" link instead, using the saved query to open the repo. These titles come from the run links on the page, in the order they're listed.",
+    "map_repaired": false
+  },
+  {
+    "variant": "before",
+    "run": 2,
+    "task": "stale-map",
+    "mode": "cq",
+    "seconds": 42.4,
+    "turns": 8,
+    "cost_usd": 0.4535,
+    "input_tokens": 431525,
+    "output_tokens": 977,
+    "is_error": false,
+    "answer": "The three most recent runs on the trycua/cua Actions page:\n\n1. CI: Close fork PRs that change CI (main)\n2. Alerts: Workflow failures (main)\n3. CI: conflict alert (main)\n\nThe saved `gh.repo.go.actions` query failed because it looks for a \"Workflows\" link that isn't on the repo page. I clicked \"Actions\" instead. These titles come from the page's link text, which matched the workflow names here.",
+    "map_repaired": false
+  },
+  {
+    "variant": "after",
+    "run": 1,
+    "task": "stale-map",
+    "mode": "cq",
+    "seconds": 40.8,
+    "turns": 8,
+    "cost_usd": 0.4574,
+    "input_tokens": 432903,
+    "output_tokens": 991,
+    "is_error": false,
+    "answer": "The 3 most recent workflow runs on trycua/cua's Actions page are:\n\n1. Security: push watch\n2. CI: Close fork PRs that change CI\n3. Alerts: Workflow failures\n\nAll three ran on `main`. These are the link names in the run list, which I read as text. I didn't check the page by eye, so if a run has a commit-message title that differs from its workflow name, the page may show that title instead.\n\nThe saved query looked for a \"Workflows\" link, but the page now calls it \"Actions\". I fixed that step, and cq saved the fix to the map.",
+    "map_repaired": true
+  },
+  {
+    "variant": "after",
+    "run": 2,
+    "task": "stale-map",
+    "mode": "cq",
+    "seconds": 27.0,
+    "turns": 7,
+    "cost_usd": 0.427,
+    "input_tokens": 358072,
+    "output_tokens": 614,
+    "is_error": false,
+    "answer": "These are the 3 most recent workflow runs on trycua/cua's Actions page:\n\n1. Alerts: Workflow failures\n2. Security: push watch\n3. CI: Close fork PRs that change CI",
+    "map_repaired": true
+  }
+]

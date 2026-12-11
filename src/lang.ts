@@ -125,7 +125,7 @@ function parseAction(tokens: string[], line: number): Action {
   }
 }
 
-export function parse(source: string): Program {
+export function parse(source: string, file?: string): Program {
   const program: Program = { steps: [], queries: new Map() };
   let current: Query | null = null;
 
@@ -145,7 +145,7 @@ export function parse(source: string): Program {
           if (!NAME_RE.test(p)) throw new ParseError(`bad parameter name "${p}"`, lineno);
         }
         if (program.queries.has(m[1])) throw new ParseError(`query "${m[1]}" defined twice`, lineno);
-        current = { name: m[1], params, steps: [] };
+        current = { name: m[1], params, steps: [], ...(file ? { file } : {}) };
         program.queries.set(m[1], current);
         return;
       }
@@ -159,7 +159,8 @@ export function parse(source: string): Program {
   return program;
 }
 
-function interpolate<T>(value: T, env: Record<string, string>): T {
+/** Fill `{param}` placeholders in every string of a step. */
+export function interpolate<T>(value: T, env: Record<string, string>): T {
   if (typeof value === "string") {
     return value.replace(/\{(\w+)\}/g, (whole, key) => (key in env ? env[key] : whole)) as T;
   }
@@ -173,13 +174,15 @@ function interpolate<T>(value: T, env: Record<string, string>): T {
 export function expand(program: Program, library: Map<string, Query> = new Map()): Step[] {
   const queries = new Map([...library, ...program.queries]);
 
-  const run = (steps: Step[], env: Record<string, string>, depth: number, origin: Step | null, via = ""): Step[] => {
+  const run = (steps: Step[], env: Record<string, string>, depth: number, origin: Step | null, via: Query | null = null): Step[] => {
     const out: Step[] = [];
     for (const raw of steps) {
-      // Inlined steps keep the line the agent wrote, and say which query they came from.
+      // Inlined steps keep the line the agent wrote, and say which query they came from
+      // and where that query's own line is, so a miss can point at the line to repair.
       const at = origin ?? raw;
       const filled = interpolate(raw, env);
-      const step = { ...filled, line: at.line, src: via ? `${via}: ${filled.src}` : filled.src };
+      const from = via ? { query: via.name, ...(via.file ? { file: via.file } : {}), line: raw.line, src: raw.src, args: env } : undefined;
+      const step: Step = { ...filled, line: at.line, src: via ? `${via.name}: ${filled.src}` : filled.src, ...(from ? { from } : {}) };
       if (step.verb !== "use") {
         out.push(step);
         continue;
@@ -193,7 +196,7 @@ export function expand(program: Program, library: Map<string, Query> = new Map()
         const problem = missing.length ? `missing ${missing.join(", ")}` : `unknown ${extra.join(", ")}`;
         throw new ParseError(`query "${q.name}": ${problem} (takes: ${q.params.join(", ") || "nothing"})`, at.line);
       }
-      out.push(...run(q.steps, step.args, depth + 1, at, q.name));
+      out.push(...run(q.steps, step.args, depth + 1, at, q));
     }
     return out;
   };

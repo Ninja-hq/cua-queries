@@ -98,6 +98,7 @@ export class Runtime {
           reason: e.message,
           candidates: e instanceof StepFailed ? e.candidates : [],
           url: await this.#eval("location.href"),
+          ...(step.from ? { from: step.from } : {}),
         };
         break;
       }

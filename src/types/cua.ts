@@ -31,6 +31,10 @@ export interface CuaOptions {
   /** Internal: carrying on in a tab an earlier call opened; `close` false keeps it for the next call. */
   openedTab?: boolean;
   close?: boolean;
+  /** Leave the tab open when a step misses, so `cq fix` can carry on in it. */
+  keepOnMiss?: boolean;
+  /** Internal: act only if the tab still shows this address; otherwise report that it moved on. */
+  expectUrl?: string;
   /** Called when a sign-in page is in the way; resolves true once the person is signed in. */
   onSignIn?: (url: string, window: CuaResult["window"]) => Promise<boolean>;
 }

@@ -1,0 +1,68 @@
+[
+  {
+    "task": "github",
+    "mode": "chrome",
+    "seconds": 19.5,
+    "turns": 6,
+    "cost_usd": 0.7298,
+    "input_tokens": 320620,
+    "output_tokens": 593,
+    "is_error": false,
+    "answer": "The 5 most recent commits on the main branch of Ninja-hq/cua-queries:\n\n1. Group source into cua/, headless/ and types/\n2. Skill: setup section for the published package; version 0.0.2\n3. Add changelog; drop the GitHub install path, which cannot build on install\n4. Build on install so cq can be installed straight from GitHub; README: npm link and GitHub install\n5. Set version to 0.0.1"
+  },
+  {
+    "task": "github",
+    "mode": "cq",
+    "seconds": 13.4,
+    "turns": 4,
+    "cost_usd": 0.3988,
+    "input_tokens": 182733,
+    "output_tokens": 324,
+    "is_error": false,
+    "answer": "1. Group source into cua/, headless/ and types/\n2. Skill: setup section for the published package; version 0.0.2\n3. Add changelog; drop the GitHub install path, which cannot build on install\n4. Build on install so cq can be installed straight from GitHub; README: npm link and GitHub install\n5. Set version to 0.0.1"
+  },
+  {
+    "task": "x",
+    "mode": "chrome",
+    "seconds": 22.6,
+    "turns": 6,
+    "cost_usd": 0.7669,
+    "input_tokens": 399749,
+    "output_tokens": 621,
+    "is_error": false,
+    "answer": "(left out: names of post authors; both modes gave the same three)"
+  },
+  {
+    "task": "x",
+    "mode": "cq",
+    "seconds": 15.2,
+    "turns": 5,
+    "cost_usd": 0.4011,
+    "input_tokens": 248745,
+    "output_tokens": 416,
+    "is_error": false,
+    "answer": "(left out: names of post authors; both modes gave the same three)"
+  },
+  {
+    "task": "linkedin",
+    "mode": "chrome",
+    "seconds": 21.9,
+    "turns": 6,
+    "cost_usd": 0.7783,
+    "input_tokens": 401294,
+    "output_tokens": 620,
+    "is_error": false,
+    "answer": "(left out: names of post authors; both modes gave the same three)"
+  },
+  {
+    "task": "linkedin",
+    "mode": "cq",
+    "seconds": 16.7,
+    "turns": 5,
+    "cost_usd": 0.4128,
+    "input_tokens": 247238,
+    "output_tokens": 468,
+    "is_error": false,
+    "answer": "(left out: names of post authors; both modes gave the same three)"
+  }
+]
