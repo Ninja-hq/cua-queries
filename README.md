@@ -79,7 +79,7 @@ To try it once without installing: `npx @ninja-hq/cq doctor`. Every step, flag a
 
 ## What cq does
 
-A computer-use agent pays for a model call on every click, and most of that thinking is the same every time. cq lets the agent write the whole task once as a short plan, then runs every step in one call, in the browser you already have open and signed in, with no model in the loop.
+A computer-use agent pays for a model call on every click, and most of that thinking is the same every time. cq lets the agent write the whole task once as a short plan, then runs the steps back to back in the browser you already have open and signed in. The model is only called again if a step misses or the task needs your yes.
 
 ```
 goto "https://en.wikipedia.org/wiki/Main_Page"
