@@ -7,8 +7,8 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { findBrowser } from "./cdp.ts";
-import { driverCall, findDriver } from "./cua.ts";
+import { findBrowser } from "./headless/cdp.ts";
+import { driverCall, findDriver } from "./cua/driver.ts";
 
 const SKILL_SOURCE = join(import.meta.dirname, "..", "skill", "cq", "SKILL.md");
 const SKILL_TARGET = join(homedir(), ".claude", "skills", "cq", "SKILL.md");

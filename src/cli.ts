@@ -3,13 +3,14 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { Browser } from "./cdp.ts";
+import { Browser } from "./headless/cdp.ts";
 import { doctor, skill } from "./doctor.ts";
-import { expand, parse, ParseError, type Query, type Step } from "./lang.ts";
-import { cuaReader, findDriver, mapPage, runPlan, waitForSignIn } from "./cua.ts";
+import { expand, parse, ParseError } from "./lang.ts";
+import { cuaReader, findDriver, mapPage, runPlan, waitForSignIn } from "./cua/driver.ts";
 import { cdpReader, crawl, generateMap, siteName } from "./mapgen.ts";
-import { Runtime } from "./runtime.ts";
+import { Runtime } from "./headless/runtime.ts";
 import { isSignInPage } from "./signin.ts";
+import type { Query, Step } from "./types/index.ts";
 
 const USAGE = `cq - run browser plans without a model in the loop
 

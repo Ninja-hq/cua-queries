@@ -9,7 +9,7 @@
 
 import { setTimeout as sleep } from "node:timers/promises";
 import { CDPError, type Page } from "./cdp.ts";
-import type { Step } from "./lang.ts";
+import type { RunResult, Step } from "../types/index.ts";
 
 const POLL_MS = 50;
 const MAX_READ = 200;
@@ -39,22 +39,6 @@ export class StepFailed extends Error {
     this.name = "StepFailed";
     this.candidates = candidates;
   }
-}
-
-export interface StepReport {
-  line: number;
-  text: string;
-  ms: number;
-  ok: boolean;
-}
-
-export interface RunResult {
-  ok: boolean;
-  ms: number;
-  steps: StepReport[];
-  vars: Record<string, string[]>;
-  /** Present when a step failed: enough for an agent to repair the plan. */
-  error?: { line: number; step: string; reason: string; candidates: string[]; url: string };
 }
 
 /** Roles that only carry text; never useful as a suggested target. */

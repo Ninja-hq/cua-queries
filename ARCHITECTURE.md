@@ -47,7 +47,7 @@ That is the whole project. Everything else is plumbing.
 │ cq                                         (this repo)   │  turns the plan into
 │   lang.ts     parse the text, inline `use` calls         │  one batch, and keeps
 │   maps/*.cq   the saved queries per site                 │  the per-site knowledge
-│   cua.ts      wrap the steps into ONE script             │
+│   cua/driver.ts  wrap the steps into ONE script          │
 └───────────────────────────┬──────────────────────────────┘
                             │ one call: run_script
 ┌───────────────────────────▼──────────────────────────────┐
@@ -66,7 +66,7 @@ and press things on a Mac. It does not know your sites, and it has no saved
 what cq adds.
 
 Why it looked like a rebuild: before we decided to use Cua Driver, cq had its
-own small driver that talked to the browser directly (`cdp.ts`, `runtime.ts`).
+own small driver that talked to the browser directly (`src/headless/`).
 That still exists, but only as the `--fresh` mode: a separate, hidden, empty
 browser. The tests use it because tests should not open tabs in your real
 browser. See "Two backends" below.
@@ -82,9 +82,9 @@ node src/cli.ts run examples/wikipedia.cq
    `{ verb: "fill", role: "searchbox", name: "Search Wikipedia", text: "Hedgehog" }`.
 3. **`lang.ts` `expand`** replaces each `use some.query` with that query's
    steps and fills in `{params}`. The result is a flat list. No functions left.
-4. **`cua.ts`** puts that list as JSON at the top of `cua-script.js` and sends
+4. **`cua/driver.ts`** puts that list as JSON at the top of `cua/script.js` and sends
    the whole thing to Cua Driver as **one** `run_script` call.
-5. **`cua-script.js`** runs inside Cua Driver, not in Node. For each step it
+5. **`cua/script.js`** runs inside Cua Driver, not in Node. For each step it
    reads the accessibility tree, finds the element by role and name (polling
    until it appears), and presses or fills it.
 6. The script returns one JSON result: each step's time, the values that `read`
@@ -98,12 +98,13 @@ Run `node src/cli.ts check examples/wikipedia.cq` to see the output of steps
 | File | Lines | Job |
 | --- | --- | --- |
 | `src/lang.ts` | ~220 | The language: tokenizer, parser, `expand`. No browser code. Start reading here. |
+| `src/types/` | ~100 | Every shared type, one file per area (`lang`, `run`, `cua`, `map`); import from `types/index.ts` |
 | `src/cli.ts` | ~165 | The three commands: `run`, `check`, `map` |
-| `src/cua.ts` | ~185 | Node side of the Cua Driver backend: sends the script, handles "not signed in", builds maps |
-| `src/cua-script.js` | ~250 | The part that runs inside Cua Driver: find by role and name, act, wait |
+| `src/cua/driver.ts` | ~185 | Node side of the Cua Driver backend: sends the script, handles "not signed in", builds maps |
+| `src/cua/script.js` | ~250 | The part that runs inside Cua Driver: find by role and name, act, wait |
 | `src/mapgen.ts` | ~125 | Turns a list of links and controls into a map file |
 | `src/signin.ts` | ~20 | "Does this address look like a sign-in page?" |
-| `src/cdp.ts`, `src/runtime.ts` | ~450 | The `--fresh` backend: its own hidden browser over the DevTools Protocol |
+| `src/headless/cdp.ts`, `src/headless/runtime.ts` | ~450 | The `--fresh` backend: its own hidden browser over the DevTools Protocol |
 | `maps/*.cq` | | Generated per-site queries |
 | `tests/` | | Parser tests, and end-to-end tests against the tiny site in `tests/site/` |
 
@@ -139,8 +140,8 @@ open a tab) and about 0.7 s per click or fill.
 
 ## Known rough edges
 
-- Cua Driver must be running (Cua Spaces open). cq uses the copy inside Cua
-  Spaces; the old `cua-driver` on your PATH is too old.
+- Cua Driver must be installed (`/Applications/CuaDriver.app`) and have its
+  macOS permissions. `cq doctor` checks both.
 - cq works in whichever tab is in front in that window. If you switch tabs
   mid-run, it reads the wrong page.
 - A run opens a tab and closes it at the end (`--keep` leaves it). It only
@@ -164,9 +165,9 @@ Each of these teaches one layer. Do them in order.
 5. **Compare the backends.** Run the same plan with and without `--fresh` and
    look at the per-step times.
 6. **Read the core.** `src/lang.ts` top to bottom (it is plain string
-   handling), then the `find` function in `src/cua-script.js`. Those two are
+   handling), then the `find` function in `src/cua/script.js`. Those two are
    the heart: one turns text into steps, the other turns `button "Save"` into
    a real element.
 7. **Change something.** Add a verb. `wait 500` is a good first one: a case in
    `parseAction` in `lang.ts`, a type in `Action`, and a case in `exec` in
-   `cua-script.js`.
+   `cua/script.js`.

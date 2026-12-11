@@ -5,8 +5,9 @@
  */
 
 import { setTimeout as sleep } from "node:timers/promises";
-import type { Page } from "./cdp.ts";
+import type { Page } from "./headless/cdp.ts";
 import { quote } from "./lang.ts";
+import type { CrawlOptions, PageFacts, ReadPage } from "./types/index.ts";
 
 const CONTROL_ROLES: Record<string, "click" | "fill"> = {
   button: "click",
@@ -57,16 +58,6 @@ export async function settle(page: Page, { quietMs = 1000, maxMs = 15_000 } = {}
     await sleep(100);
   }
 }
-
-/** What reading one page found. */
-export interface PageFacts {
-  url: string;
-  /** Where the browser ended up, which differs from `url` after a redirect. */
-  landed: string;
-  links: [text: string, href: string][];
-  controls: { role: string; name: string }[];
-}
-export type ReadPage = (url: string) => Promise<PageFacts>;
 
 /** Read pages in a browser cq started itself (the --fresh backend). */
 export function cdpReader(page: Page): ReadPage {
@@ -173,12 +164,6 @@ const sameSite = (a: string, b: string) => withoutWww(new URL(a).host) === witho
 const controlKey = (c: { role: string; name: string }) => `${c.role}\n${c.name}`;
 const usable = (c: { role: string; name: string }) =>
   !!CONTROL_ROLES[c.role] && !!c.name && !(CONTROL_ROLES[c.role] === "fill" && /pass(word|code|phrase)|\b(pin|otp|cvv|cvc)\b/i.test(c.name));
-
-export interface CrawlOptions {
-  maxPages?: number;
-  /** Called after each page is read, for progress. */
-  onPage?: (page: { name: string; url: string; controls: number }) => void;
-}
 
 /**
  * Map a whole app: start at `start`, follow its own links breadth-first, read each

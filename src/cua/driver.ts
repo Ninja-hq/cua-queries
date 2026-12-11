@@ -10,15 +10,12 @@
 
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { Step } from "./lang.ts";
-import type { RunResult } from "./runtime.ts";
-import { buildMap, type PageFacts, type ReadPage } from "./mapgen.ts";
-import { isSignInPage } from "./signin.ts";
+import { buildMap } from "../mapgen.ts";
+import { isSignInPage } from "../signin.ts";
+import type { CuaOptions, CuaResult, PageElement, PageFacts, ReadPage, Step } from "../types/index.ts";
 
-const SCRIPT = readFileSync(new URL("./cua-script.js", import.meta.url), "utf8");
+const SCRIPT = readFileSync(new URL("./script.js", import.meta.url), "utf8");
 const BROWSERS = ["Brave Browser", "Google Chrome", "Chromium", "Microsoft Edge"];
 
 export class CuaError extends Error {
@@ -28,31 +25,9 @@ export class CuaError extends Error {
   }
 }
 
-export interface PageElement {
-  role: string;
-  subrole: string;
-  name: string;
-  url: string;
-}
-
-export interface CuaResult extends RunResult {
-  /** The address bar's text; the browser shows it without "https://". */
-  url: string;
-  title?: string;
-  /** The window holding our tab, so a later call can carry on in it. */
-  window: { pid: number; window_id: number } | null;
-  /** True when the tab is one this run opened (and so may close). */
-  openedTab?: boolean;
-  /** With `snapshot`: every element of the settled page. */
-  page?: PageElement[];
-}
-
-/** The driver to call: the one Cua Spaces is running if there is one, else the standalone app. */
+/** The driver to call: the Cua Driver app, or the one CQ_CUA_DRIVER names. */
 export function findDriver(): { bin: string; args: string[] } | null {
   if (process.env.CQ_CUA_DRIVER) return { bin: process.env.CQ_CUA_DRIVER, args: [] };
-  const spaces = "/Applications/Cua Spaces.app/Contents/Helpers/cua-driver";
-  const socket = join(homedir(), ".cua", "run", "cua-driver.sock");
-  if (existsSync(spaces) && existsSync(socket)) return { bin: spaces, args: ["--socket", socket] };
   const standalone = "/Applications/CuaDriver.app/Contents/MacOS/cua-driver";
   if (existsSync(standalone)) return { bin: standalone, args: [] };
   return null;
@@ -77,25 +52,11 @@ export function driverCall(tool: string, input: unknown): Promise<any> {
         if (/permissions_pending/.test(text)) {
           return reject(new CuaError("Cua Driver does not have its macOS permissions yet. Run `cua-driver permissions grant` once, then try again."));
         }
-        reject(new CuaError(/unknown tool/i.test(text) ? "this Cua Driver is too old (no run_script); update it or open Cua Spaces" : text || "Cua Driver gave no answer"));
+        reject(new CuaError(/unknown tool/i.test(text) ? "this Cua Driver is too old (no run_script); run: cua-driver update --apply" : text || "Cua Driver gave no answer"));
       }
     });
     proc.stdin.end(JSON.stringify(input));
   });
-}
-
-export interface CuaOptions {
-  timeoutMs?: number;
-  slowMoMs?: number;
-  window?: CuaResult["window"];
-  snapshot?: boolean;
-  /** Leave the tab open when the plan ends. */
-  keep?: boolean;
-  /** Internal: carrying on in a tab an earlier call opened; `close` false keeps it for the next call. */
-  openedTab?: boolean;
-  close?: boolean;
-  /** Called when a sign-in page is in the way; resolves true once the person is signed in. */
-  onSignIn?: (url: string, window: CuaResult["window"]) => Promise<boolean>;
 }
 
 async function runOnce(steps: Step[], { timeoutMs = 5000, slowMoMs = 0, window = null, snapshot = false, openedTab = false, close = false }: CuaOptions): Promise<CuaResult> {

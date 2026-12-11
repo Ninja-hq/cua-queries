@@ -5,10 +5,10 @@ import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
-import { Browser, findBrowser, type Page } from "../src/cdp.ts";
+import { Browser, findBrowser, type Page } from "../src/headless/cdp.ts";
 import { expand, parse } from "../src/lang.ts";
 import { cdpReader, crawl, generateMap, pageTemplate } from "../src/mapgen.ts";
-import { Runtime } from "../src/runtime.ts";
+import { Runtime } from "../src/headless/runtime.ts";
 import { isSignInPage } from "../src/signin.ts";
 
 let hasBrowser = true;
