@@ -63,6 +63,31 @@ Make plans short:
   `cq queries` finds it. It only navigates; it clicks nothing. Re-run it when
   the app's UI changed and a saved query misses.
 
+## Stop, ask, then carry on in the same tab
+
+When a task ends in a step that pays, sends, posts or deletes, do it in two
+runs with the user's answer in between:
+
+1. Run everything up to that step with `--keep`, so the tab stays open:
+
+   ```
+   cq run --keep --json -e 'goto "https://example.com/compose"' -e 'fill textbox "Message" with "hi"'
+   ```
+
+2. Ask the user. The result has `"window": {"pid": 1086, "window_id": 157}`.
+3. On a yes, run the last step in that same tab by naming the window:
+
+   ```
+   cq run --window 1086:157 --json -e 'click button "Send"'
+   ```
+
+`--window` works in the tab that is in front of that window and leaves it
+open. Use it only to carry on from a run you just kept, with the numbers that
+run returned. Do not use `cq fix` here: it only follows a step that failed.
+Do not start a new run with `goto` either, which would open a second tab and
+repeat the work. If the user may have switched tabs in between, check the
+`url` in the result before trusting it.
+
 ## Hand over to look, screenshot or upload
 
 cq gets the browser to the right screen fast. It does not look at the page,

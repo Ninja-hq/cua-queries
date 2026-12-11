@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.4
+
+- **Skill**: says how to stop before a step that pays, sends, posts or deletes, ask the user, and then carry on in the same tab with `cq run --window <pid>:<window_id>`, instead of opening a second tab or calling `cq fix`.
+
+After upgrading, run `cq skill install` again: the skill is copied, not linked, so an installed copy stays on the old text until you do. If you pasted `cq skill show` into an `AGENTS.md`, paste the new text.
+
 ## 0.0.3
 
 - **`cq fix`**: when a step misses, the tab stays open and `cq fix -e '<step>'` runs a replacement for that step and then the rest of the plan in the same tab, so steps that passed are not repeated.
