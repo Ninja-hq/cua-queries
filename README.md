@@ -111,9 +111,9 @@ The same task done by headless Claude Code, in a real signed-in Brave on macOS. 
 
 ### Against Claude Code's own browser tool
 
-Claude in Chrome (`claude --chrome`), deciding one step at a time, against cq running the whole plan at once.
+Claude in Chrome (`claude --chrome`), deciding one step at a time, against cq running the whole plan at once through Cua Driver.
 
-| Task | Claude in Chrome | cq |
+| Task | Claude in Chrome | Cua Driver + cq |
 | --- | --- | --- |
 | **GitHub**: 5 latest commits | 19.5 s · 6 turns · 321k tokens · $0.73 | **13.4 s · 4 turns · 183k tokens · $0.40** |
 | **X**: search, first 3 authors | 22.6 s · 6 turns · 400k tokens · $0.77 | **15.2 s · 5 turns · 249k tokens · $0.40** |
