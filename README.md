@@ -144,6 +144,22 @@ A saved query with a link name the site no longer uses, run twice in a row.
 
 Recovering from the miss costs the same either way. The gain is that it does not come back: the second run was about 15 s faster.
 
+### In T3 Code, posting to X
+
+A task that writes instead of reads: "go to twitter and tweet" a short test message, typed into T3 Code (running Claude Code) by hand. Unlike the tables above, this was an interactive session, not a headless one. Both runs posted the tweet.
+
+| | Cua Driver alone | Cua Driver + cq |
+| --- | --- | --- |
+| Time | 38 s | **33 s** |
+| Model turns | 13 | **7** |
+| Tool calls | 12 | **6** |
+| Input tokens | 1,432k | **614k** |
+| Asked before posting | no | yes |
+
+About **half the turns and tool calls** and **2.3x fewer input tokens**. The cq time includes about 3 s waiting for the user to approve the post, which the Cua Driver run skipped by not asking.
+
+There was no saved map for X, so the agent wrote the steps by hand, guessed the name of the text box wrong, and spent about 8 s on the miss and the fix. One trial each.
+
 ## How it works
 
 Four pieces, top to bottom:
